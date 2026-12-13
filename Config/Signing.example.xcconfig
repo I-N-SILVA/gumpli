@@ -1,0 +1,10 @@
+// Register these identifiers for YOUR Apple Developer team before enabling sync.
+// Keep the same App Group and CloudKit container across your own app targets.
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+GUMPLI_MOBILE_BUNDLE_ID = your.registered.gumpli.mobile
+GUMPLI_SHARE_BUNDLE_ID = your.registered.gumpli.mobile.share
+GUMPLI_MAC_BUNDLE_ID = your.registered.gumpli.mac
+GUMPLI_APP_GROUP = group.your.registered.gumpli
+GUMPLI_CLOUD_CONTAINER = iCloud.your.registered.gumpli
+GUMPLI_CLOUD_ENABLED = YES
+CODE_SIGN_STYLE = Automatic

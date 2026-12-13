@@ -1,6 +1,8 @@
 import AppKit
 import Carbon.HIToolbox
+import Observation
 
+@Observable
 @MainActor
 final class HotKeyCenter {
     static let shared = HotKeyCenter()
@@ -8,6 +10,11 @@ final class HotKeyCenter {
     var onTrigger: (() -> Void)?
 
     private var hotKeyRef: EventHotKeyRef?
+    private var registeredCode: UInt32?
+    private var registeredModifiers: UInt32?
+    private var registrationGeneration = 0
+    private var registrationID: UInt32 = 0
+    private(set) var registrationError: String?
     private var handlerRef: EventHandlerRef?
     private let signature: OSType = 0x50535459
 
@@ -37,43 +44,38 @@ final class HotKeyCenter {
     /// during login or a display change, so retry a few times before giving up, and put
     /// the old registration back if the new one will not take.
     func reload() {
-        let previous = hotKeyRef
-        unregister()
-
+        registrationGeneration += 1
+        let generation = registrationGeneration
         let keyCode = UInt32(Settings.shared.hotkeyKeyCode)
         let modifiers = UInt32(Settings.shared.hotkeyModifiers)
-        guard keyCode != 0 else { return }
-
-        if register(keyCode: keyCode, modifiers: modifiers) { return }
-
-        // Put the old one back so the user is never left without a hotkey, then retry.
-        hotKeyRef = previous
-        retryRegister(keyCode: keyCode, modifiers: modifiers, attemptsLeft: 5)
+        if hotKeyRef != nil, registeredCode == keyCode, registeredModifiers == modifiers { return }
+        tryRegister(keyCode:keyCode,modifiers:modifiers,generation:generation,attempts:5)
     }
 
-    private func register(keyCode: UInt32, modifiers: UInt32) -> Bool {
-        let id = EventHotKeyID(signature: signature, id: 1)
-        var ref: EventHotKeyRef?
-        guard RegisterEventHotKey(keyCode, modifiers, id, GetApplicationEventTarget(), 0, &ref) == noErr
-        else { return false }
-        hotKeyRef = ref
-        return true
+    func recoverAfterWake() {
+        if let reference=hotKeyRef { UnregisterEventHotKey(reference) }
+        hotKeyRef=nil;registeredCode=nil;registeredModifiers=nil
+        reload()
     }
 
-    private func retryRegister(keyCode: UInt32, modifiers: UInt32, attemptsLeft: Int) {
-        guard attemptsLeft > 0 else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
-            guard let self else { return }
-            let stale = self.hotKeyRef
-            self.unregister()
-            if self.register(keyCode: keyCode, modifiers: modifiers) { return }
-            self.hotKeyRef = stale
-            self.retryRegister(keyCode: keyCode, modifiers: modifiers, attemptsLeft: attemptsLeft - 1)
+    private func tryRegister(keyCode:UInt32,modifiers:UInt32,generation:Int,attempts:Int) {
+        guard generation == registrationGeneration else { return }
+        registrationID &+= 1
+        let id=EventHotKeyID(signature:signature,id:registrationID)
+        var candidate:EventHotKeyRef?
+        let result=RegisterEventHotKey(keyCode,modifiers,id,GetApplicationEventTarget(),0,&candidate)
+        if result == noErr, let candidate {
+            // A failed new binding must never release the working old one.
+            if let previous=hotKeyRef { UnregisterEventHotKey(previous) }
+            hotKeyRef=candidate;registeredCode=keyCode;registeredModifiers=modifiers
+            registrationError=nil
+            return
         }
-    }
-
-    private func unregister() {
-        if let ref = hotKeyRef { UnregisterEventHotKey(ref); hotKeyRef = nil }
+        registrationError="This shortcut is unavailable. Choose another, or use the menu bar to open Gumpli."
+        guard attempts > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline:.now()+1) { [weak self] in
+            self?.tryRegister(keyCode:keyCode,modifiers:modifiers,generation:generation,attempts:attempts-1)
+        }
     }
 
     static func describe(keyCode: Int, modifiers: Int) -> String {

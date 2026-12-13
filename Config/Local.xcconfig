@@ -1,0 +1,9 @@
+// Safe development defaults. Copy Signing.example.xcconfig to Signing.local.xcconfig
+// to configure your own Apple team and registered identifiers.
+GUMPLI_MOBILE_BUNDLE_ID = dev.gumpli.mobile
+GUMPLI_SHARE_BUNDLE_ID = dev.gumpli.mobile.share
+GUMPLI_MAC_BUNDLE_ID = dev.gumpli.mac
+GUMPLI_APP_GROUP = group.dev.gumpli
+GUMPLI_CLOUD_CONTAINER = iCloud.dev.gumpli
+GUMPLI_CLOUD_ENABLED = NO
+#include? "Signing.local.xcconfig"

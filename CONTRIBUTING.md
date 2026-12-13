@@ -1,58 +1,23 @@
-# Contributing to Pesty
+# Contributing to Gumpli
 
-Thanks for your interest. Pesty is a small, native macOS app with no third-party dependencies, so it's easy to get into.
+Gumpli is an independent MIT-licensed Pesty fork. Preserve attribution when porting code and distinguish source presence from verified behavior.
 
-## Prerequisites
+## Build and checks
 
-- macOS 14 (Sonoma) or later
-- Xcode 26.3+ / Swift 6 toolchain
+Use Swift 6.1+ and macOS 14+. Full Xcode is needed for XCTest and iOS. Run:
 
-## Build and run
-
-```bash
-git clone https://github.com/momenbasel/pesty.git
-cd pesty
-swift build          # compile
-swift run            # run in place
-swift run Pesty --demo   # run with sample clips and the strip open (for UI work)
+```sh
+swift build -j 4
+swift run -j 4 Gumpli --checks
+swift run --package-path Packages/GumpliCore -j 4 GumpliChecks
+swift test --package-path Packages/GumpliCore -j 4
+swift test -j 4
+xcodegen generate
+xcodebuild -project Gumpli.xcodeproj -scheme GumpliMobile -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-To build a distributable bundle:
+Generate the checked-in Xcode project from `project.yml`; do not hand-edit the pbxproj. `Config/Signing.local.xcconfig` is ignored and must contain only your own signing setup. Local builds must work without cloud credentials. Never enable capture against private user data in a test; use scratch repositories, private pasteboards, or isolated `--demo` mode.
 
-```bash
-VERSION=1.0.0 BUILD=1 ./scripts/build_app.sh
-open packaging/Pesty.app
-```
+Use transactional writes and background storage access. A durable-save acknowledgement must follow a successful transaction. Never replace damaged storage with a blank library, publish unsaved changes as synced, or automatically upload an existing library into a new iCloud account. Preserve representation data, stable identities and content-free tombstones.
 
-## Architecture
-
-- `ClipboardMonitor` polls `NSPasteboard` and turns new contents into `ClipItem`s.
-- `ClipboardStore` is the single `@Observable` source of truth (history + pinboards + selection + search) and owns JSON persistence.
-- `AppController` wires the global hotkey, the menu-bar item, the sliding panel, and the paste flow.
-- `BarWindowController` is a borderless `NSPanel` that slides up from the bottom; it hosts `BarView`.
-- `PasteService` writes a clip back to the pasteboard and synthesizes `⌘V` into the previously-active app.
-
-## Guidelines
-
-- Keep it dependency-free. Prefer system frameworks (AppKit, SwiftUI, Carbon, ServiceManagement).
-- Match the existing style. Small, focused changes; no unrelated refactors in the same PR.
-- Test on both Apple Silicon and Intel where it matters (the release is universal).
-- UI changes: include a before/after screenshot of the strip. If the change has no visual delta (refactor, accessibility labels, focus order), say so in the PR description instead.
-
-## Pull requests
-
-1. Fork and branch from `main`.
-2. Make your change; ensure `swift build` is clean (no warnings).
-3. Open a PR with a clear description and, for UI changes, before/after screenshots of the strip.
-
-## Good first issues
-
-- Large preview pane for the selected clip
-- Drag-and-drop out of a card
-- Resize handle on the strip (Paste-style)
-- iCloud / file-based sync
-- Richer renderers (RTF, link previews with favicons)
-
-## Code of conduct
-
-Be kind. We follow the [Contributor Covenant](https://www.contributor-covenant.org/).
+For UI changes include screenshots with sample content, keyboard/accessibility notes and actual build results. For persistence or sync changes include failure/replay tests. Keep PRs in draft until the relevant validation gates in docs/IMPLEMENTATION.md pass. Do not commit signing keys, provisioning profiles, user archives, real clipboard content, or local diagnostics.

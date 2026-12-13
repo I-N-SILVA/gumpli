@@ -21,14 +21,14 @@ private struct PrivacySettings: View {
     var body: some View {
         Form {
             Section("Excluded Apps") {
-                Text("Pesty will not save anything copied while one of these apps is frontmost. Copies made from a browser extension are attributed to the browser, so add that too if you use one.")
+                Text("Gumpli will not save anything copied while one of these apps is frontmost. Copies made from a browser extension are attributed to the browser, so add that too if you use one.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
                 if settings.ignoredSourceAppBundleIDs.isEmpty {
                     ContentUnavailableView("No apps excluded",
                                            systemImage: "hand.raised",
-                                           description: Text("Add an app to keep its copied content out of Pesty."))
+                                           description: Text("Add an app to keep its copied content out of Gumpli."))
                         .padding(.vertical, 12)
                 } else {
                     ForEach(settings.ignoredSourceAppBundleIDs, id: \.self) { bundleID in
@@ -71,8 +71,8 @@ private struct PrivacySettings: View {
 
     private func chooseApps() {
         let panel = NSOpenPanel()
-        panel.title = String(localized: "Exclude Apps from Pesty")
-        panel.message = String(localized: "Pesty will ignore copied content from the apps you choose.")
+        panel.title = String(localized: "Exclude Apps from Gumpli")
+        panel.message = String(localized: "Gumpli will ignore copied content from the apps you choose.")
         panel.prompt = String(localized: "Add Apps")
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
@@ -107,7 +107,11 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Section("Activation") {
-                LabeledContent("Show Pesty") { HotkeyRecorderView() }
+                LabeledContent("Show Gumpli") { HotkeyRecorderView() }
+                if let error=HotKeyCenter.shared.registrationError {
+                    Text(error).font(.caption).foregroundStyle(.orange)
+                    Button("Retry Shortcut") { HotKeyCenter.shared.reload() }
+                }
             }
 
             HistoryRetentionSettings()
@@ -128,16 +132,18 @@ private struct GeneralSettings: View {
             }
 
             Section("Behavior") {
+                Toggle("Use compact list in the quick tray",isOn:$settings.compactTray)
                 #if !MAS
                 Toggle("Paste directly into the active app", isOn: $settings.pasteDirectly)
                 #endif
-                Toggle("Ignore passwords (concealed clips)", isOn: $settings.ignoreConcealed)
+                Toggle("Ignore automatically generated clips", isOn: $settings.ignoreConcealed)
+                Text("Concealed and transient clipboard items are always skipped.").font(.caption).foregroundStyle(.secondary)
                 Toggle("Promote pasted clips to the top of history", isOn: $settings.promoteOnPaste)
                 Toggle("Play sound on paste", isOn: $settings.playSound)
-                Toggle("Play sound when copying from Pesty", isOn: $settings.playSoundOnCopy)
-                Toggle("Hide Pesty when clicking outside", isOn: $settings.hideOnClickOutside)
+                Toggle("Play sound when copying from Gumpli", isOn: $settings.playSoundOnCopy)
+                Toggle("Hide Gumpli when clicking outside", isOn: $settings.hideOnClickOutside)
                 Toggle("Launch at login", isOn: $settings.launchAtLogin)
-                Toggle("Show Pesty in the menu bar", isOn: $settings.showMenuBarIcon)
+                Toggle("Show Gumpli in the menu bar", isOn: $settings.showMenuBarIcon)
                 VStack(alignment: .leading) {
                     LabeledContent("Bar height", value: String(localized: "\(Int(settings.barHeight)) pt"))
                     // The geometry owns the portable range; keep the slider in
@@ -196,28 +202,27 @@ private struct GeneralSettings: View {
                     .foregroundStyle(.secondary)
             }
 
-            #if MAS
-            Section("Sync") {
-                Toggle("Sync history with iCloud", isOn: Binding(
+            Section("Personal iCloud") {
+                Toggle("Sync across my Apple devices", isOn: Binding(
                     get: { settings.cloudKitSync },
-                    set: { on in
-                        settings.cloudKitSync = on
-                        if on { CloudSyncService.shared.enable() } else { CloudSyncService.shared.stop() }
-                    }))
-                Text(CloudSyncService.shared.status)
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            #else
-            Section("Sync") {
-                Toggle("Sync clipboard via iCloud Drive", isOn: Binding(
-                    get: { settings.iCloudSync },
                     set: { _ in AppController.shared.toggleICloudSync() }))
-                Text(ClipboardStore.shared.iCloudAvailable
-                     ? "Keeps your history and pinboards in sync across your Macs through iCloud Drive."
-                     : "Sign in to iCloud and enable iCloud Drive to use sync.")
+                if let sync=MacSync.shared.coordinator {
+                    Text(sync.status).font(.caption).foregroundStyle(.secondary)
+                    Button("Sync Now") { Task { await sync.syncNow() } }
+                    if sync.needsAccountChoice {
+                        Button("Use this library with the current account…") {
+                            let alert=NSAlert();alert.messageText="Upload this library to the current iCloud account?"
+                            alert.informativeText="This explicitly allows your local clips and Packs to be uploaded to the account now signed in. Choose Cancel to keep this library local."
+                            alert.addButton(withTitle:"Upload This Library");alert.addButton(withTitle:"Cancel")
+                            if alert.runModal() == .alertFirstButtonReturn {
+                                Task { await sync.start(allowUploadToChangedAccount:true) }
+                            }
+                        }
+                    }
+                }
+                Text("Sync is optional. Your library remains available offline. Background delivery depends on Apple's scheduling.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            #endif
 
             #if !MAS
             Section("Permissions") {
@@ -228,9 +233,9 @@ private struct GeneralSettings: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Accessibility")
                         Text(accessibilityGranted
-                             ? "Granted — direct paste is enabled."
+                             ? "Granted — direct paste is available when enabled."
                              : (requestedGrant
-                                ? "Waiting… toggle Pesty on in System Settings."
+                                ? "Waiting… toggle Gumpli on in System Settings."
                                 : "Required to paste directly into other apps."))
                             .font(.caption)
                             .foregroundStyle(accessibilityGranted ? .green : .secondary)
@@ -243,7 +248,7 @@ private struct GeneralSettings: View {
                             openAccessibilityPane()
                         }
                     } else if requestedGrant {
-                        Button("Restart Pesty") { AppController.restart() }
+                        Button("Restart Gumpli") { AppController.restart() }
                     }
                 }
             }
@@ -393,7 +398,7 @@ private struct HistoryRetentionSettings: View {
         }
         .task {
             await refreshStorageSize()
-            for await _ in NotificationCenter.default.notifications(named: .pestyStoreDidSave) {
+            for await _ in NotificationCenter.default.notifications(named: .gumpliStoreDidSave) {
                 await refreshStorageSize()
             }
         }
@@ -453,7 +458,7 @@ private struct AboutView: View {
         VStack(spacing: 12) {
             Image(nsImage: NSApp.applicationIconImage ?? NSImage())
                 .resizable().frame(width: 88, height: 88)
-            Text("Pesty").font(.system(size: 26, weight: .bold))
+            Text("Gumpli").font(.system(size: 26, weight: .bold))
             Text("Version \(Bundle.main.appVersion)")
                 .font(.subheadline).foregroundStyle(.secondary)
             Text("A free, open-source clipboard manager for macOS.\nInspired by Paste.")
@@ -461,11 +466,11 @@ private struct AboutView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal)
             HStack(spacing: 16) {
-                Link("GitHub", destination: URL(string: "https://github.com/momenbasel/pesty")!)
-                Link("Report an Issue", destination: URL(string: "https://github.com/momenbasel/pesty/issues")!)
+                Link("GitHub", destination: URL(string: "https://github.com/momenbasel/gumpli")!)
+                Link("Report an Issue", destination: URL(string: "https://github.com/momenbasel/gumpli/issues")!)
             }
             .padding(.top, 4)
-            Button("Quit Pesty", role: .destructive) {
+            Button("Quit Gumpli", role: .destructive) {
                 NSApp.terminate(nil)
             }
             .padding(.top, 8)

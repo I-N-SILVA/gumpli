@@ -1,9 +1,11 @@
 import SwiftUI
+import GumpliUI
 
 struct BarView: View {
     let searchBridge: BarSearchFieldBridge
     @Bindable private var store = ClipboardStore.shared
     @Bindable private var settings = Settings.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var searchIsActive: Bool {
         store.barInputMode == .search || !store.searchText.isEmpty
@@ -24,7 +26,7 @@ struct BarView: View {
             VStack(spacing: 0) {
                 topBar
                 ClipTypeFilterBar()
-                strip
+                if settings.compactTray { compactList } else { strip }
             }
         }
         .overlay(alignment: .top) {
@@ -38,22 +40,31 @@ struct BarView: View {
                     onAccessibilityAdjustment: AppController.shared.adjustBarHeight)
             }
         }
-        .clipShape(RoundedCorners(radius: Theme.cornerRadius, corners: [.topLeft, .topRight]))
+        .overlay(alignment:.bottom) {
+            HStack(spacing:8) {
+                if let error=store.persistenceError {
+                    Label(error,systemImage:"exclamationmark.triangle").lineLimit(1)
+                    Button("Retry") { store.retrySaving() }
+                } else {
+                    Text(store.pendingWrites > 0 ? "Saving…" : "On this device")
+                    Spacer()
+                    Text("Type to search · ↩ use clip · ⌘1–9 quick paste")
+                }
+            }.font(.system(size:10)).foregroundStyle(Theme.chromeTextSecondary)
+                .padding(.horizontal,24).padding(.bottom,8)
+        }
+        .clipShape(RoundedRectangle(cornerRadius:Theme.cornerRadius))
         .ignoresSafeArea()
     }
 
     @ViewBuilder
     private var panelBackground: some View {
-        if #available(macOS 26.0, *) {
-            Color.clear
-        } else {
-            VisualEffectView(material: .hudWindow)
-            Theme.panelTint
-        }
+        Theme.panelTint
     }
 
     private var topBar: some View {
         HStack(spacing: 14) {
+            GumpliMascot(size:30)
             // The two builds sync through different systems: the App Store build uses
             // CloudKit, everything else uses iCloud Drive. Gate the button on whichever
             // one this build actually drives.
@@ -66,6 +77,9 @@ struct BarView: View {
             PinboardTabs()
                 .layoutPriority(1)
             Spacer(minLength: 8)
+            Button { AppController.shared.showLibrary() } label: {
+                Image(systemName:"rectangle.split.3x1").foregroundStyle(Theme.chromeTextPrimary)
+            }.buttonStyle(.plain).help("Open Library").accessibilityLabel("Open Library")
             if store.multiSelectedIDs.count > 1 {
                 bulkDeleteButton
             }
@@ -76,6 +90,36 @@ struct BarView: View {
         }
         .padding(.horizontal, 18)
         .frame(height: 56)
+    }
+
+    private var compactList:some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing:5) {
+                    ForEach(Array(store.visibleItems.enumerated()),id:\.element.id) {index,item in
+                        HStack(spacing:12) {
+                            Image(systemName:item.type.symbol).frame(width:24)
+                            VStack(alignment:.leading,spacing:3) {
+                                Text(item.displayTitle).font(.system(size:13,weight:.semibold)).lineLimit(1)
+                                Text(item.sourceAppName ?? item.type.label).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if index<9 {Text("\(settings.quickPasteModifierDisplay)\(index+1)").font(.caption).foregroundStyle(.secondary)}
+                        }
+                        .padding(.horizontal,16).padding(.vertical,10)
+                        .background(store.isSelected(item.id) ? Theme.selection.opacity(0.15) : Theme.cardBody,in:RoundedRectangle(cornerRadius:12))
+                        .contentShape(Rectangle())
+                        .modifier(ClipCardInteractions(select:{store.select(item.id)},extendSelection:{store.extendSelection(to:item.id)},toggleSelection:{store.toggleSelection(item.id)},paste:{AppController.shared.pasteItem(item)}))
+                        .contextMenu {
+                            Button("Copy") {AppController.shared.copyItem(item)}
+                            Button("Preview") {AppController.shared.showPreview(for:item)}
+                            Menu("Save to Pack") {ForEach(store.pinboards) {pack in Button(pack.name) {store.saveToPinboard(item,boardID:pack.id)}}}
+                        }
+                        .id(item.id)
+                    }
+                }.padding(.horizontal,24).padding(.bottom,32)
+            }.onChange(of:store.selectedID) {_,id in if let id {proxy.scrollTo(id)}}
+        }
     }
 
     private var syncButton: some View {
@@ -183,10 +227,10 @@ struct BarView: View {
             }
             Divider()
             Button { AppController.shared.showAbout() } label: {
-                Label("About Pesty", systemImage: "info.circle")
+                Label("About Gumpli", systemImage: "info.circle")
             }
             Button { NSApp.terminate(nil) } label: {
-                Label("Quit Pesty", systemImage: "power")
+                Label("Quit Gumpli", systemImage: "power")
             }
         } label: {
             Image(systemName: "ellipsis")

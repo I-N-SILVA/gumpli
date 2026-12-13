@@ -14,7 +14,7 @@ enum LaunchAtLogin {
                 }
             }
         } catch {
-            NSLog("Pesty: LaunchAtLogin toggle failed: \(error.localizedDescription)")
+            NSLog("Gumpli: LaunchAtLogin toggle failed: \(error.localizedDescription)")
         }
     }
 

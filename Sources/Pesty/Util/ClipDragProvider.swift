@@ -51,7 +51,7 @@ enum ClipDragProvider {
             }
             return nil
         }
-        provider.suggestedName = "Pesty Image \(item.id.uuidString.prefix(8)).png"
+        provider.suggestedName = "Gumpli Image \(item.id.uuidString.prefix(8)).png"
     }
 
     private static func registerText(_ text: String, on provider: NSItemProvider) {

@@ -1,0 +1,41 @@
+# Implementation and release status
+
+Gumpli is an implementation alpha, not a completed public launch. The product roadmap's interviews, external beta, brand clearance, production signing, and physical-device acceptance require work outside this checkout. No test result below substitutes for those gates.
+
+## Implemented
+
+- Fork lineage and MIT attribution; independent identifiers, local data and preferences.
+- Shared native core with GRDB/SQLite transactions, FTS5 and paginated/filterable search.
+- Clip/Pack/membership entities, Pack protection, explicit Delete Everywhere, and logical revisions.
+- Durable sync outbox, conflict recovery, tombstones, account-change consent and shared CKSyncEngine coordinator.
+- Additive Pesty import, archive export/restore, private diagnostic exports and share inbox.
+- Native Mac tray and separate library, bubblegum palette and original vector mascot/icon, onboarding and disabled-by-default sound/direct paste.
+- Mac paste focus rechecks and shortcut registration recovery without reusing invalid Carbon references.
+- iPhone/iPad shell, clipboard import control, native copy/share, settings, archive handling and share-extension source.
+- Generated Xcode project and CI covering core checks, Mac checks, XCTest and mobile/extension compilation.
+
+## Local verification, 14 December 2026
+
+Host: Mac16,12; 10 CPU cores; 24 GiB RAM. These measurements are for this development host, not the planned M1/older-iPhone/iPad acceptance matrix.
+
+- Shared core builds using the installed Command Line Tools.
+- 14 real-database integration scenarios passed: forced termination, FTS filters, multi-Pack identity, retention, deletion replay, concurrent edits, outbox acknowledgement, transactional rollback, rich representations, archive round trip, unsafe archive paths, Pesty migration, corrupt database preservation and durable sharing.
+- A 50,000-text-clip fixture seeded in 34.99 seconds. First-page FTS search p95: 49.03 ms over 40 queries, debug build. This meets the search target on this host only.
+- Seven Mac adapter checks passed, including shared identity, membership removal, global deletion, undo after a tombstone, mixed-content ordering, tray geometry and corrupt-storage handling.
+- The Mac executable and local ad hoc app bundle build successfully.
+- XCTest, simulator and hardware results are recorded separately as they become available. The initial local toolchain lacks XCTest and iOS SDKs.
+
+## Remaining launch gates
+
+- Full-Xcode CI green for Mac, shared packages, mobile and extension; physical-device test matrix.
+- Verify production and Developer ID CloudKit entitlements with the owner's Apple team.
+- Verify offline reconnect, account switching, quota errors, interrupted assets and concurrent edits against real CloudKit, not just the local reconciliation model.
+- Measure tray warm-invocation p95 and eligible-copy capture p95 on named baseline hardware.
+- Check VoiceOver, Dynamic Type, reduced motion, full-screen Spaces, multi-monitor docking and long-running shortcut behavior manually.
+- Validate staged retention changes, cross-device deletion and archive recovery with real user-sized libraries.
+- Five discovery interviews, followed by 10/30/100-person beta cohorts and at least 80% unassisted completion of the three product tasks.
+- Name/domain/trademark clearance, final store assets, privacy review, signed/notarized Mac distribution and App Store review.
+
+## Deliberately deferred
+
+Custom keyboard, OCR, semantic search, reusable Paste Queue, AI, shared team services, extensions/MCP, Windows and Android. Personal sync and the core remain free. The first paid-service candidate is team collaboration, subject to demand validation.

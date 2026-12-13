@@ -2,10 +2,18 @@
 .build/
 .swiftpm/
 *.xcodeproj
+!Gumpli.xcodeproj/
+!Gumpli.xcodeproj/**
+Gumpli.xcodeproj/xcuserdata/
+Gumpli.xcodeproj/project.xcworkspace/xcuserdata/
 *.xcuserstate
 DerivedData/
 
 packaging/Pesty.app/
+packaging/Gumpli.app/
+packaging/Gumpli.iconset/
+Config/Signing.local.xcconfig
+Artifacts/
 packaging/*.dmg
 packaging/*.zip
 packaging/*.icns

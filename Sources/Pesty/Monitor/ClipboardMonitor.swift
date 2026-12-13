@@ -18,7 +18,7 @@ final class ClipboardMonitor {
 
     func start() {
         timer?.invalidate()
-        let t = Timer(timeInterval: 0.4, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
         RunLoop.main.add(t, forMode: .common)
@@ -33,7 +33,8 @@ final class ClipboardMonitor {
         let current = pasteboard.changeCount
         guard current != lastChangeCount else { return }
         lastChangeCount = current
-        guard !isPaused else { return }
+        guard !isPaused, ClipboardStore.shared.repository != nil else { return }
+        if #available(macOS 15.4, *), pasteboard.accessBehavior == .alwaysDeny { return }
         if current == suppressUntilChangeCount { return }
         guard let item = makeItem() else { return }
         ClipboardStore.shared.addCaptured(item)
@@ -65,7 +66,7 @@ final class ClipboardMonitor {
             appName = src?.localizedName
         }
 
-        // The pasteboard is polled every 0.4s, so by the time a copy is noticed the user
+        // The pasteboard is polled every 0.2s, so by the time a copy is noticed the user
         // may already have switched away from the app they copied from. Check the app
         // that was frontmost a moment ago as well: a false positive costs one skipped
         // clip, a false negative leaks a password into history and into iCloud.

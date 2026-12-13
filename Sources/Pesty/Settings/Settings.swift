@@ -191,10 +191,11 @@ enum SelectedClipPosition: Int, CaseIterable, Identifiable {
 final class Settings {
     static let shared = Settings()
 
-    @ObservationIgnored private let d = UserDefaults.standard
+    @ObservationIgnored private let d = UserDefaults(suiteName: CommandLine.arguments.contains("--checks") ? "dev.gumpli.checks.\(ProcessInfo.processInfo.processIdentifier)" : (CommandLine.arguments.contains("--demo") ? "dev.gumpli.demo" : "dev.gumpli.preferences"))!
     @ObservationIgnored private var isLoaded = false
 
     enum Keys {
+        static let compactTray = "compactTray"
         static let historyLimit = "historyLimit"
         static let historyRetentionMode = "historyRetentionMode"
         static let historyRetentionDays = "historyRetentionDays"
@@ -220,6 +221,10 @@ final class Settings {
         static let clipColorTheme = "clipColorTheme"
         static let clipColorAccentHex = "clipColorAccentHex"
         static let selectedClipPosition = "selectedClipPosition"
+    }
+
+    var compactTray: Bool {
+        didSet { guard isLoaded else{return};d.set(compactTray,forKey:Keys.compactTray) }
     }
 
     var historyLimit: Int {
@@ -369,9 +374,10 @@ final class Settings {
     }
 
     private init() {
+        compactTray = d.bool(forKey:Keys.compactTray)
         d.register(defaults: [
             Keys.historyLimit: 500,
-            Keys.historyRetentionMode: HistoryRetentionMode.itemCount.rawValue,
+            Keys.historyRetentionMode: HistoryRetentionMode.timeInterval.rawValue,
             Keys.historyRetentionDays: 30,
             Keys.hotkeyKeyCode: kVK_ANSI_V,
             Keys.hotkeyModifiers: cmdKey | shiftKey,
@@ -379,7 +385,7 @@ final class Settings {
             Keys.plainTextModifier: shiftKey,
             Keys.launchAtLogin: false,
             Keys.hideOnClickOutside: true,
-            Keys.pasteDirectly: true,
+            Keys.pasteDirectly: false,
             Keys.playSound: false,
             // Off by default, matching the paste sound: existing users
             // shouldn't gain a new audible behavior from an update.
@@ -393,7 +399,7 @@ final class Settings {
             Keys.showMenuBarIcon: true,
             Keys.onboarded: false,
             Keys.iCloudSync: false,
-            Keys.cloudKitSync: true,
+            Keys.cloudKitSync: false,
             Keys.clipColorTheme: ClipColorTheme.default.rawValue,
             Keys.clipColorAccentHex: "#FF5A9F",
             Keys.selectedClipPosition: SelectedClipPosition.center.rawValue

@@ -9,18 +9,18 @@ extension ClipboardStore {
                      sourceBundleID: "com.apple.Notes", sourceAppName: "Notes",
                      createdAt: now.addingTimeInterval(-12)),
             ClipItem(type: .link,
-                     text: "https://github.com/momenbasel/pesty",
+                     text: "https://github.com/momenbasel/gumpli",
                      sourceBundleID: "com.apple.Safari", sourceAppName: "Safari",
                      createdAt: now.addingTimeInterval(-90)),
             ClipItem(type: .text,
                      text: "func paste(_ item: ClipItem) {\n    pasteboard.clearContents()\n    pasteboard.setString(item.text, forType: .string)\n}",
                      sourceBundleID: "com.apple.dt.Xcode", sourceAppName: "Xcode",
                      createdAt: now.addingTimeInterval(-340)),
-            ClipItem(type: .color, colorHex: "#5B8DEF",
+            ClipItem(type: .color, colorHex: "#F562A6",
                      sourceBundleID: "com.apple.dt.Xcode", sourceAppName: "Xcode",
                      createdAt: now.addingTimeInterval(-600)),
             ClipItem(type: .text,
-                     text: "ceo@greycorelabs.com",
+                     text: "hello@example.com",
                      sourceBundleID: "com.apple.mail", sourceAppName: "Mail",
                      createdAt: now.addingTimeInterval(-1200)),
             ClipItem(type: .file,
@@ -29,15 +29,19 @@ extension ClipboardStore {
                      sourceBundleID: "com.apple.finder", sourceAppName: "Finder",
                      createdAt: now.addingTimeInterval(-3600)),
             ClipItem(type: .link,
-                     text: "https://pasteapp.io",
+                     text: "https://example.com/summer-trip",
                      sourceBundleID: "com.apple.Safari", sourceAppName: "Safari",
                      createdAt: now.addingTimeInterval(-7200)),
             ClipItem(type: .text,
-                     text: "Remember to notarize the build before publishing the release.",
+                     text: "Good stuff sticks. Save useful clips into a Pack and find them again on your Apple devices.",
                      sourceBundleID: "com.apple.reminders", sourceAppName: "Reminders",
                      createdAt: now.addingTimeInterval(-9000))
         ]
         for item in demo.reversed() { addCaptured(item) }
+        let everyday=addPinboard(name:"Everyday",colorHex:"#AFE6CA")
+        let ideas=addPinboard(name:"Good ideas",colorHex:"#CCBAF5")
+        if let clip=history.first {saveToPinboard(clip,boardID:everyday.id)}
+        if let clip=history.first(where:{$0.type == .color}) {saveToPinboard(clip,boardID:ideas.id)}
         selectFirst()
     }
 }

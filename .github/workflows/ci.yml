@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/**']
   pull_request:
     branches: [main]
 
@@ -13,16 +13,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select Xcode 26.3
+      - name: Select installed stable Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '26.3'
+          xcode-version: 'latest-stable'
 
       - name: Show toolchain
         run: swift --version
 
-      - name: Build (debug)
-        run: swift build -v
+      - name: Build and verify shared storage
+        run: |
+          swift build -j 4
+          swift test --package-path Packages/GumpliCore -j 4
+          swift run --package-path Packages/GumpliCore -j 4 GumpliChecks
+
+      - name: Mac regression checks
+        run: |
+          swift run -j 4 Gumpli --checks
+          swift test -j 4
 
       - name: Build app bundle
-        run: VERSION=0.0.0 BUILD=ci ./scripts/build_app.sh
+        run: VERSION=0.0.0 BUILD=1 bash scripts/build_app.sh
+
+      - name: Install XcodeGen
+        run: command -v xcodegen || brew install xcodegen
+
+      - name: Generate and build mobile app and share extension
+        run: |
+          xcodegen generate
+          xcodebuild -project Gumpli.xcodeproj -scheme GumpliMobile -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

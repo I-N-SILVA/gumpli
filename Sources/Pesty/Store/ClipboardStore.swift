@@ -1,8 +1,9 @@
 import AppKit
 import Observation
+import GumpliCore
 
 extension Notification.Name {
-    static let pestyStoreDidSave = Notification.Name("PestyStoreDidSave")
+    static let gumpliStoreDidSave = Notification.Name("GumpliStoreDidSave")
 }
 
 enum BarSource: Equatable {
@@ -22,7 +23,9 @@ enum BarInputMode: Equatable {
 @Observable
 @MainActor
 final class ClipboardStore {
-    static let shared = ClipboardStore()
+    static let shared = ClipboardStore(baseDirectory: CommandLine.arguments.contains("--demo")
+        ? FileManager.default.temporaryDirectory.appendingPathComponent("Gumpli-Demo-" + UUID().uuidString)
+        : nil)
 
     private(set) var history: [ClipItem] = []
     private(set) var pinboards: [Pinboard] = []
@@ -69,54 +72,64 @@ final class ClipboardStore {
         set { Settings.shared.historyLimit = newValue; trimHistory() }
     }
 
-    private var storeURL: URL
     private var imagesDir: URL
     private var baseDir: URL
-    private var saveWorkItem: DispatchWorkItem?
-
-    private var fileWatch: DispatchSourceFileSystemObject?
-    private var ignoreWatchUntil: Date = .distantPast
+    @ObservationIgnored private var writer: MacLibraryWriter?
+    @ObservationIgnored private var writeGeneration = 0
+    private(set) var repository: LibraryRepository?
+    private(set) var persistenceError: String?
+    private(set) var pendingWrites = 0
+    private(set) var libraryVersion = 0
 
     static var localBase: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Pesty", isDirectory: true)
+        if let path = ProcessInfo.processInfo.environment["GUMPLI_DATA_DIR"] { return URL(fileURLWithPath: path) }
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Gumpli", isDirectory: true)
     }
-
-    static var isSandboxed: Bool {
-        ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
-    }
-
-    static var iCloudBase: URL? {
-        guard !isSandboxed else { return nil }
-        let p = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs", isDirectory: true)
-        guard FileManager.default.fileExists(atPath: p.path) else { return nil }
-        return p.appendingPathComponent("Pesty", isDirectory: true)
-    }
-
-    var iCloudAvailable: Bool { ClipboardStore.iCloudBase != nil }
-
-    /// The on-disk store root (history JSON plus saved images), exposed so
-    /// Settings can report how much space history actually uses.
+    static var isSandboxed: Bool { ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil }
+    var iCloudAvailable: Bool { Bundle.main.object(forInfoDictionaryKey: "GumpliCloudEnabled") as? Bool == true }
     var dataDirectory: URL { baseDir }
 
     init(baseDirectory: URL? = nil) {
-        let base = baseDirectory
-            ?? (Settings.shared.iCloudSync ? ClipboardStore.iCloudBase : nil)
-            ?? ClipboardStore.localBase
+        let base = baseDirectory ?? Self.localBase
         baseDir = base
         imagesDir = base.appendingPathComponent("images", isDirectory: true)
-        storeURL = base.appendingPathComponent("store.json")
-        prepareDirectories()
-        load()
-        if baseDirectory == nil && Settings.shared.iCloudSync { startWatching() }
+        do {
+            let repository = try LibraryRepository(directory: baseDir)
+            self.repository = repository
+            let snapshot = try repository.snapshot()
+            writer = MacLibraryWriter(repository: repository, initial: snapshot)
+            applyLoaded(snapshot)
+        } catch {
+            // Keep the original database in place. Capture cannot silently replace
+            // a damaged library with a blank, apparently healthy one.
+            persistenceError = "The library could not be opened. " + error.localizedDescription
+        }
     }
 
-    private func prepareDirectories() {
-        let fm = FileManager.default
-        try? fm.createDirectory(at: imagesDir, withIntermediateDirectories: true,
-                                attributes: [.posixPermissions: 0o700])
-        try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: baseDir.path)
+    private func applyLoaded(_ snapshot: LibrarySnapshot) {
+        writer?.acceptLoaded(snapshot)
+        let clips = Dictionary(uniqueKeysWithValues: snapshot.clips.map { ($0.id, ClipItem(record: $0)) })
+        history = snapshot.clips.filter(\.inHistory).sorted { $0.createdAt > $1.createdAt }.compactMap { clips[$0.id] }
+        pinboards = snapshot.packs.sorted { $0.position < $1.position }.map { pack in
+            Pinboard(id: pack.id, name: pack.name, colorHex: pack.colorHex,
+                     items: snapshot.memberships.filter { $0.packID == pack.id }.sorted { $0.position < $1.position }.compactMap { clips[$0.clipID] })
+        }
+        Settings.shared.historyRetentionMode = snapshot.retention.count == nil ? .timeInterval : .itemCount
+        Settings.shared.historyRetentionDays = snapshot.retention.days
+        if let count = snapshot.retention.count { Settings.shared.historyLimit = count }
+        libraryVersion += 1
+        selectFirst()
+    }
+
+    func reloadFromRepository() async {
+        guard let writer else { return }
+        let generation = writeGeneration
+        do {
+            let snapshot = try await Task.detached { try writer.readSnapshot() }.value
+            guard generation == writeGeneration else { await reloadFromRepository(); return }
+            applyLoaded(snapshot)
+        } catch { persistenceError = error.localizedDescription }
     }
 
     /// The clips of the collection currently on screen, before any narrowing.
@@ -189,7 +202,7 @@ final class ClipboardStore {
 
     /// A Copy from the Paste Bar is an intentional use of an existing clip.
     /// Promote it explicitly because the clipboard monitor correctly ignores
-    /// Pesty's own pasteboard writes, so a plain re-copy would otherwise leave
+    /// Gumpli's own pasteboard writes, so a plain re-copy would otherwise leave
     /// the clip sitting wherever it already was in history.
     func promoteCopiedItem(_ item: ClipItem, at date: Date = .now) {
         if history.contains(where: { $0.sameContent(as: item) }) {
@@ -200,7 +213,9 @@ final class ClipboardStore {
         }
         // A Pinboard card with no history twin: history gets its own copy, as
         // it would from any other app's copy, never the pinboard's UUID.
-        addCaptured(independentCopy(of: item, createdAt: date))
+        var copied = item
+        copied.createdAt = date
+        addCaptured(copied)
     }
 
     /// Promotes a multi-clip paste or copy as a block: the clips end up at the
@@ -214,67 +229,40 @@ final class ClipboardStore {
     func applyRetentionPolicy() { trimHistory(); scheduleSave() }
 
     func retentionRemovalCount(mode: HistoryRetentionMode, limit: Int, days: Int) -> Int {
-        switch mode {
-        case .itemCount:
-            return max(0, history.count - max(20, limit))
-        case .timeInterval:
-            // days == 0 means "forever" - no age-based cutoff, just the safety cap.
-            guard let cutoff = Self.retentionCutoff(daysAgo: days) else {
-                return max(0, history.count - Self.timeRetentionSafetyCap)
+        let saved=Set(pinboards.flatMap(\.items).map(\.id))
+        let cutoff=Self.retentionCutoff(daysAgo:days)
+        return history.enumerated().filter { index,item in
+            guard !saved.contains(item.id) else{return false}
+            switch mode {
+            case .itemCount:return index>=max(20,limit)
+            case .timeInterval:return cutoff.map{item.createdAt < $0} == true
             }
-            let byAge = history.filter { $0.createdAt < cutoff }.count
-            return byAge + max(0, (history.count - byAge) - Self.timeRetentionSafetyCap)
-        }
+        }.count
     }
 
-    private static let timeRetentionSafetyCap = 5000
+    private static let timeRetentionSafetyCap = Int.max
 
     private static func retentionCutoff(daysAgo days: Int) -> Date? {
-        guard days > 0 else { return nil }
-        return Date().addingTimeInterval(-TimeInterval(days) * 86_400)
+        days > 0 ? Date().addingTimeInterval(-Double(days) * 86_400) : nil
     }
-
     private(set) var retentionPrunedRecordNames: Set<String> = []
-
-    func isRetentionPruned(_ recordName: String) -> Bool {
-        retentionPrunedRecordNames.contains(recordName)
-    }
+    func isRetentionPruned(_ recordName: String) -> Bool { retentionPrunedRecordNames.contains(recordName) }
 
     private func trimHistory() {
-        var removed: [ClipItem] = []
-        switch Settings.shared.historyRetentionMode {
-        case .itemCount:
-            if history.count > historyLimit {
-                removed = Array(history[historyLimit...])
-                history.removeLast(history.count - historyLimit)
-            }
-        case .timeInterval:
-            // days == 0 means "forever" - skip the age cutoff, keep the safety cap.
-            if let cutoff = Self.retentionCutoff(daysAgo: Settings.shared.historyRetentionDays) {
-                let old = history.filter { $0.createdAt < cutoff }
-                if !old.isEmpty {
-                    removed += old
-                    history.removeAll { $0.createdAt < cutoff }
-                }
-            }
-            if history.count > Self.timeRetentionSafetyCap {
-                removed += Array(history[Self.timeRetentionSafetyCap...])
-                history.removeLast(history.count - Self.timeRetentionSafetyCap)
+        let saved = Set(pinboards.flatMap(\.items).map(\.id))
+        let cutoff = Self.retentionCutoff(daysAgo: Settings.shared.historyRetentionDays)
+        let removed = history.enumerated().compactMap { index, item -> ClipItem? in
+            guard !saved.contains(item.id) else { return nil }
+            switch Settings.shared.historyRetentionMode {
+            case .itemCount: return index >= historyLimit ? item : nil
+            case .timeInterval: return cutoff.map { item.createdAt < $0 } == true ? item : nil
             }
         }
-        guard !removed.isEmpty else { return }
-        for item in removed { deleteImageFile(item) }
-        markRetentionPruned(removed)
-        if let sel = selectedID, removed.contains(where: { $0.id == sel }) { selectFirst() }
+        let ids = Set(removed.map(\.id))
+        history.removeAll { ids.contains($0.id) }
+        retentionPrunedRecordNames.formUnion(ids.map(\.uuidString))
+        if let selectedID, ids.contains(selectedID) { selectFirst() }
         reconcileMultiSelection()
-    }
-
-    private func markRetentionPruned(_ items: [ClipItem]) {
-        let names = items.map { $0.id.uuidString }
-        retentionPrunedRecordNames.formUnion(names)
-        #if MAS
-        CloudSyncService.shared.retainRemoteRecords(named: names)
-        #endif
     }
 
     /// Deletes a clip from the collection currently on screen only. A Pinboard
@@ -306,6 +294,9 @@ final class ClipboardStore {
             guard let boardIndex = pinboards.firstIndex(where: { $0.id == boardID }) else { return }
             placements = Self.placements(of: ids, in: pinboards[boardIndex].items, container: source)
             pinboards[boardIndex].items.removeAll { ids.contains($0.id) }
+            for item in items where !history.contains(where: { $0.id == item.id }) {
+                history.append(item)
+            }
         }
         if permanently || Settings.shared.deletePermanently {
             for placement in placements { deleteImageFile(placement.item) }
@@ -387,7 +378,8 @@ final class ClipboardStore {
             deleteImageFile(item)
             return false
         }
-        items.insert(item, at: placement.restorationIndex(in: items))
+        let restored = independentCopy(of: item, createdAt: item.createdAt)
+        items.insert(restored, at: placement.restorationIndex(in: items))
         return true
     }
 
@@ -438,6 +430,7 @@ final class ClipboardStore {
         guard let i = pinboards.firstIndex(where: { $0.id == id }) else { return }
         if case .pinboard(let cur) = source, cur == id { source = .history }
         let removedItems = pinboards[i].items
+        for item in removedItems where !history.contains(where: { $0.id == item.id }) { history.append(item) }
         pinboards.remove(at: i)
         forgetDeletions()
         for item in removedItems { deleteImageFile(item) }
@@ -447,8 +440,8 @@ final class ClipboardStore {
 
     func saveToPinboard(_ item: ClipItem, boardID: UUID) {
         guard let i = pinboards.firstIndex(where: { $0.id == boardID }) else { return }
-        if pinboards[i].items.contains(where: { $0.sameContent(as: item) }) { return }
-        pinboards[i].items.insert(independentCopy(of: item, createdAt: item.createdAt), at: 0)
+        if pinboards[i].items.contains(where: { $0.id == item.id }) { return }
+        pinboards[i].items.insert(item, at: 0)
         scheduleSave()
     }
 
@@ -517,7 +510,6 @@ final class ClipboardStore {
             if updated != history[i] {
                 updated.createdAt = now
                 history.remove(at: i)
-                removeContentDuplicates(of: updated, in: &history)
                 history.insert(updated, at: 0)
                 changed = true
             }
@@ -529,7 +521,6 @@ final class ClipboardStore {
             if updated != pinboards[b].items[i] {
                 updated.createdAt = now
                 pinboards[b].items[i] = updated
-                removeContentDuplicates(of: updated, in: &pinboards[b].items)
                 changed = true
             }
         }
@@ -540,14 +531,6 @@ final class ClipboardStore {
         reconcileMultiSelection()
         scheduleSave()
         return true
-    }
-
-    private func removeContentDuplicates(of item: ClipItem, in items: inout [ClipItem]) {
-        let key = contentKey(item)
-        let duplicates = items.filter { $0.id != item.id && contentKey($0) == key }
-        guard !duplicates.isEmpty else { return }
-        items.removeAll { $0.id != item.id && contentKey($0) == key }
-        for duplicate in duplicates { deleteImageFile(duplicate) }
     }
 
     private func isWebLink(_ text: String) -> Bool {
@@ -699,7 +682,7 @@ final class ClipboardStore {
 
     func imageURL(for item: ClipItem) -> URL? {
         guard let name = item.imageFileName else { return nil }
-        return imagesDir.appendingPathComponent(name)
+        return try? repository?.assets.url(for: name)
     }
 
     func loadImage(for item: ClipItem) -> NSImage? {
@@ -708,13 +691,8 @@ final class ClipboardStore {
     }
 
     func storeImageData(_ data: Data) -> String? {
-        let name = "\(UUID().uuidString).png"
-        let url = imagesDir.appendingPathComponent(name)
-        do {
-            try data.write(to: url, options: .atomic)
-            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
-            return name
-        } catch { return nil }
+        do { return try repository?.assets.put(data) }
+        catch { persistenceError = "The image could not be saved. " + error.localizedDescription; return nil }
     }
 
     private func duplicateImageFile(_ item: ClipItem) -> String? {
@@ -730,255 +708,79 @@ final class ClipboardStore {
     }
 
     private func deleteImageFile(_ item: ClipItem) {
-        guard let name = item.imageFileName else { return }
-        let stillUsed = history.contains { $0.imageFileName == name }
-            || pinboards.contains { $0.items.contains { $0.imageFileName == name } }
-            || undoStack.retainsImageFile(named: name)
-        if stillUsed { return }
-        if let url = imageURL(for: item) { try? FileManager.default.removeItem(at: url) }
+        // Assets are content-addressed and shared. Cleanup runs against committed
+        // records after the Undo window, never during an optimistic UI mutation.
     }
 
-    private struct Snapshot: Codable {
-        var history: [ClipItem]
-        var pinboards: [Pinboard]
-    }
-
-    private func load() {
-        guard let data = try? Data(contentsOf: storeURL),
-              let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else { return }
-        history = snap.history
-        pinboards = snap.pinboards
-        selectFirst()
+    private func currentSnapshot() -> LibrarySnapshot {
+        var records: [UUID: ClipRecord] = [:]
+        let device = repository?.deviceID ?? ""
+        for item in history { records[item.id] = item.record(deviceID: device, inHistory: true) }
+        for item in pinboards.flatMap(\.items) where records[item.id] == nil {
+            records[item.id] = item.record(deviceID: device, inHistory: false)
+        }
+        return LibrarySnapshot(clips: Array(records.values),
+            packs: pinboards.enumerated().map { PackRecord(id: $0.element.id, name: $0.element.name,
+                colorHex: $0.element.colorHex, position: Double($0.offset)) },
+            memberships: pinboards.flatMap { board in board.items.enumerated().map {
+                PackMembership(packID: board.id, clipID: $0.element.id, position: Double($0.offset))
+            } }, retention: RetentionPolicy(days: Settings.shared.historyRetentionMode == .timeInterval ? Settings.shared.historyRetentionDays : 0,
+                count: Settings.shared.historyRetentionMode == .itemCount ? Settings.shared.historyLimit : nil))
     }
 
     private func scheduleSave() {
-        saveWorkItem?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.saveNow() }
-        saveWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+        guard let writer else { return }
+        let snapshot = currentSnapshot()
+        pendingWrites += 1; writeGeneration += 1; libraryVersion += 1
+        let generation = writeGeneration
+        writer.enqueue(snapshot) { [weak self] result in
+            Task { @MainActor in
+                guard let self else { return }
+                self.pendingWrites = max(0, self.pendingWrites - 1)
+                switch result {
+                case .success:
+                    if generation == self.writeGeneration { self.persistenceError = nil }
+                    NotificationCenter.default.post(name: .gumpliStoreDidSave, object: nil)
+                case .failure(let error):
+                    if generation == self.writeGeneration { self.persistenceError = "Changes are not saved. " + error.localizedDescription }
+                }
+            }
+        }
     }
 
     func saveNow() {
-        let snap = Snapshot(history: history, pinboards: pinboards)
-        guard let data = try? JSONEncoder().encode(snap) else { return }
-        ignoreWatchUntil = Date().addingTimeInterval(1.5)
-        try? data.write(to: storeURL, options: .atomic)
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: storeURL.path)
-        NotificationCenter.default.post(name: .pestyStoreDidSave, object: nil)
+        guard let writer else { return }
+        do { try writer.flush() }
+        catch { persistenceError = "Changes are not saved. " + error.localizedDescription }
     }
 
-    // MARK: - Remote (CloudKit) apply
-
-    /// Applies decoded CloudKit clips. Dedupe by contentKey keeps the newer
-    /// createdAt; insertion stays newest-first. Callers update their own
-    /// last-synced bookkeeping so these changes do not loop back into sync.
-    func applyRemote(clips: [(ClipItem, container: String, imageSourceURL: URL?)]) {
-        guard !clips.isEmpty else { return }
-        for entry in clips {
-            let item = entry.0
-            // The per-app exclusion list is local to each Mac and is not synced, so a
-            // clip from an ignored app copied on another device would otherwise arrive
-            // here and land in history anyway. A privacy filter that leaks across
-            // devices is not a privacy filter.
-            guard !Settings.shared.isIgnoringSourceApp(item.sourceBundleID) else { continue }
-            if let src = entry.imageSourceURL, let name = item.imageFileName {
-                let dst = imagesDir.appendingPathComponent(name)
-                try? FileManager.default.removeItem(at: dst)
-                try? FileManager.default.copyItem(at: src, to: dst)
-                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: dst.path)
-            }
-            if entry.container == "history" {
-                applyRemoteToHistory(item)
-            } else if let boardID = UUID(uuidString: entry.container) {
-                applyRemoteToPinboard(item, boardID: boardID)
-            }
-        }
-        trimHistory()
-        if selectedID == nil { selectFirst() }
-        reconcileMultiSelection()
-        scheduleSave()
-    }
-
-    func applyRemoteDeletes(ids: [UUID]) {
-        guard !ids.isEmpty else { return }
-        let set = Set(ids)
-        let removedHistory = history.filter { set.contains($0.id) }
-        history.removeAll { set.contains($0.id) }
-        var removedPinned: [ClipItem] = []
-        for i in pinboards.indices {
-            removedPinned += pinboards[i].items.filter { set.contains($0.id) }
-            pinboards[i].items.removeAll { set.contains($0.id) }
-        }
-        let removedBoards = pinboards.filter { set.contains($0.id) }
-        pinboards.removeAll { set.contains($0.id) }
-        if case .pinboard(let cur) = source, set.contains(cur) { source = .history }
-        for item in removedHistory + removedPinned + removedBoards.flatMap(\.items) {
-            deleteImageFile(item)
-        }
-        if let sel = selectedID, set.contains(sel) { selectFirst() }
-        reconcileMultiSelection()
-        scheduleSave()
-    }
-
-    /// Upserts pinboard name/color only; item membership syncs through clip records.
-    func applyRemote(pinboards boards: [Pinboard]) {
-        guard !boards.isEmpty else { return }
-        for b in boards {
-            if let i = pinboards.firstIndex(where: { $0.id == b.id }) {
-                pinboards[i].name = b.name
-                pinboards[i].colorHex = b.colorHex
-            } else {
-                pinboards.append(Pinboard(id: b.id, name: b.name, colorHex: b.colorHex, items: []))
-            }
-        }
-        scheduleSave()
-    }
-
-    private func applyRemoteToHistory(_ item: ClipItem) {
-        let replaced = history.filter { $0.id == item.id }
-        history.removeAll { $0.id == item.id }
-        let key = contentKey(item)
-        if let dupIdx = history.firstIndex(where: { contentKey($0) == key }) {
-            let dup = history[dupIdx]
-            if dup.createdAt >= item.createdAt {
-                deleteImageFile(item)
-                for old in replaced { deleteImageFile(old) }
-                return
-            }
-            history.remove(at: dupIdx)
-            deleteImageFile(dup)
-        }
-        insertSortedByDate(item, into: &history)
-        retentionPrunedRecordNames.remove(item.id.uuidString)
-        // Same-id replace: drop the old image file unless something still uses it.
-        for old in replaced { deleteImageFile(old) }
-    }
-
-    private func applyRemoteToPinboard(_ item: ClipItem, boardID: UUID) {
-        // Placeholder board if the clip record arrives before its Pinboard record.
-        if !pinboards.contains(where: { $0.id == boardID }) {
-            pinboards.append(Pinboard(id: boardID, name: "Pinboard", items: []))
-        }
-        guard let i = pinboards.firstIndex(where: { $0.id == boardID }) else { return }
-        // Legacy shared-id records: a pinboard clip also evicts the same id from history.
-        var replaced = history.filter { $0.id == item.id }
-        history.removeAll { $0.id == item.id }
-        replaced += pinboards[i].items.filter { $0.id == item.id }
-        pinboards[i].items.removeAll { $0.id == item.id }
-        let key = contentKey(item)
-        if let dupIdx = pinboards[i].items.firstIndex(where: { contentKey($0) == key }) {
-            let dup = pinboards[i].items[dupIdx]
-            if dup.createdAt >= item.createdAt {
-                deleteImageFile(item)
-                for old in replaced { deleteImageFile(old) }
-                return
-            }
-            pinboards[i].items.remove(at: dupIdx)
-            deleteImageFile(dup)
-        }
-        insertSortedByDate(item, into: &pinboards[i].items)
-        retentionPrunedRecordNames.remove(item.id.uuidString)
-        // Same-id replace: drop the old image file unless something still uses it.
-        for old in replaced { deleteImageFile(old) }
-    }
-
-    private func insertSortedByDate(_ item: ClipItem, into items: inout [ClipItem]) {
-        let idx = items.firstIndex(where: { $0.createdAt < item.createdAt }) ?? items.endIndex
-        items.insert(item, at: idx)
-    }
-
+    func retrySaving() { scheduleSave() }
     func setICloudSync(_ enabled: Bool) {
-        stopWatching()
-        let target = (enabled ? ClipboardStore.iCloudBase : ClipboardStore.localBase) ?? ClipboardStore.localBase
-        let newImages = target.appendingPathComponent("images", isDirectory: true)
-        let newStore = target.appendingPathComponent("store.json")
-        let fm = FileManager.default
-        try? fm.createDirectory(at: newImages, withIntermediateDirectories: true,
-                                attributes: [.posixPermissions: 0o700])
-
-        if fm.fileExists(atPath: newStore.path),
-           let data = try? Data(contentsOf: newStore),
-           let snap = try? JSONDecoder().decode(Snapshot.self, from: data) {
-            copyImages(from: imagesDir, to: newImages)
-            baseDir = target; imagesDir = newImages; storeURL = newStore
-            mergeExternal(snap)
-        } else {
-            copyImages(from: imagesDir, to: newImages)
-            baseDir = target; imagesDir = newImages; storeURL = newStore
-            saveNow()
-        }
-        prepareDirectories()
-        if enabled { startWatching() }
+        if enabled { Task { await MacSync.shared.coordinator?.start() } }
+        else { MacSync.shared.coordinator?.stop() }
     }
 
-    private func copyImages(from src: URL, to dst: URL) {
-        let fm = FileManager.default
-        guard let files = try? fm.contentsOfDirectory(at: src, includingPropertiesForKeys: nil) else { return }
-        for f in files where f.pathExtension == "png" {
-            let target = dst.appendingPathComponent(f.lastPathComponent)
-            if !fm.fileExists(atPath: target.path) { try? fm.copyItem(at: f, to: target) }
-        }
+    func deleteEverywhere(_ item: ClipItem) {
+        history.removeAll { $0.id == item.id }
+        for index in pinboards.indices { pinboards[index].items.removeAll { $0.id == item.id } }
+        forgetDeletions(); selectFirst(); reconcileMultiSelection(); scheduleSave()
     }
-
-    private func contentKey(_ item: ClipItem) -> String {
-        switch item.type {
-        case .image: return "img:" + (item.imageHash ?? item.imageFileName ?? item.id.uuidString)
-        case .color: return "col:" + (item.colorHex ?? "")
-        case .file:  return "file:" + item.fileURLs.joined(separator: "|")
-        default:     return "txt:" + (item.text ?? "")
-        }
+    func recolorPack(_ id: UUID, hex: String) {
+        guard let index = pinboards.firstIndex(where: { $0.id == id }) else { return }
+        pinboards[index].colorHex = hex; scheduleSave()
     }
-
-    private func mergeExternal(_ snap: Snapshot) {
-        let before = history.count
-        var combined = (history + snap.history).sorted { $0.createdAt > $1.createdAt }
-        var seen = Set<String>()
-        var merged: [ClipItem] = []
-        for it in combined where seen.insert(contentKey(it)).inserted { merged.append(it) }
-        history = merged
-        trimHistory()
-
-        var byID: [UUID: Pinboard] = Dictionary(uniqueKeysWithValues: pinboards.map { ($0.id, $0) })
-        for b in snap.pinboards {
-            if var existing = byID[b.id] {
-                for it in b.items where !existing.items.contains(where: { $0.sameContent(as: it) }) {
-                    existing.items.append(it)
-                }
-                byID[b.id] = existing
-            } else {
-                byID[b.id] = b
-            }
-        }
-        pinboards = pinboards.map { byID[$0.id] ?? $0 }
-            + byID.values.filter { b in !pinboards.contains(where: { $0.id == b.id }) }
-
-        combined.removeAll()
-        selectFirst()
-        if history.count != before || !snap.history.isEmpty { saveNow() }
+    func movePack(_ id: UUID, by offset: Int) {
+        guard let index = pinboards.firstIndex(where: { $0.id == id }) else { return }
+        let destination = min(pinboards.count - 1, max(0, index + offset))
+        guard destination != index else { return }
+        let board = pinboards.remove(at: index); pinboards.insert(board, at: destination); scheduleSave()
     }
-
-    private func startWatching() {
-        stopWatching()
-        let fd = open(storeURL.path, O_EVTONLY)
-        guard fd >= 0 else { return }
-        let src = DispatchSource.makeFileSystemObjectSource(
-            fileDescriptor: fd, eventMask: [.write, .rename, .delete], queue: .main)
-        src.setEventHandler { [weak self] in
-            guard let self else { return }
-            if Date() < self.ignoreWatchUntil { return }
-            if let data = try? Data(contentsOf: self.storeURL),
-               let snap = try? JSONDecoder().decode(Snapshot.self, from: data) {
-                self.mergeExternal(snap)
-            }
-            self.startWatching()
-        }
-        src.setCancelHandler { close(fd) }
-        src.resume()
-        fileWatch = src
-    }
-
-    private func stopWatching() {
-        fileWatch?.cancel()
-        fileWatch = nil
+    func moveClip(_ id: UUID, in boardID: UUID, by offset: Int) {
+        guard let board = pinboards.firstIndex(where: { $0.id == boardID }),
+              let index = pinboards[board].items.firstIndex(where: { $0.id == id }) else { return }
+        let destination = min(pinboards[board].items.count - 1, max(0, index + offset))
+        guard destination != index else { return }
+        let item = pinboards[board].items.remove(at: index)
+        pinboards[board].items.insert(item, at: destination); scheduleSave()
     }
 }

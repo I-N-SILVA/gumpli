@@ -39,7 +39,7 @@ enum ClipEditor {
     private static func showUnsupportedEditor(for item: ClipItem) {
         let alert = NSAlert()
         alert.messageText = String(localized: "This clip can't be edited")
-        alert.informativeText = String(localized: "Pesty can edit text, rich text, links, and colors. \(item.type.label) clips are kept as-is.")
+        alert.informativeText = String(localized: "Gumpli can edit text, rich text, links, and colors. \(item.type.label) clips are kept as-is.")
         alert.addButton(withTitle: String(localized: "OK"))
         alert.runModal()
     }
