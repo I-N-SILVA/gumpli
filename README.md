@@ -56,6 +56,7 @@ On mobile, save deliberately using **Import Clipboard** (Apple's paste control) 
 - Optional private CloudKit sync through the same shared implementation on all platforms, gated on signing configuration.
 - A native phone/tablet shell, explicit import, durable share-extension inbox, local browsing, copy, and sharing.
 - Additive Pesty import, portable Gumpli archive export/restore, and content-free diagnostic exports.
+- Pause capture, Ignore Next Copy, excluded apps, and additional ignored clipboard types. Protected concealed/transient types are always excluded.
 
 Default History retention is 30 days; Forever has no hidden item cap. Pack content is protected. File references point at files on their original device; they do not imply that a file has transferred to another device.
 
@@ -86,6 +87,6 @@ The database lives in `~/Library/Application Support/Gumpli` on direct Mac build
 
 The free core includes personal sync. Custom keyboards, OCR, reusable Paste Queue, AI, team services, and extensions are deferred. The product name is provisional pending formal brand availability checks.
 
-[Architecture](docs/ARCHITECTURE.md) · [Privacy](docs/PRIVACY.md) · [Release gates](docs/IMPLEMENTATION.md) · [Contributing](CONTRIBUTING.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Testing guide](docs/TESTING.md) · [Reference research and suggestions](docs/INSPIRATION.md) · [Architecture](docs/ARCHITECTURE.md) · [Privacy](docs/PRIVACY.md) · [Release gates](docs/IMPLEMENTATION.md) · [Contributing](CONTRIBUTING.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 MIT licensed. Original Pesty copyright and permission notice are preserved in [LICENSE](LICENSE). Mobile provider and pasteboard handling adapts selected MIT-licensed patterns from [alvst/pesty](https://github.com/alvst/pesty), not its entire application. GRDB is MIT licensed. Gumpli is independent of Paste and Pesty's maintainers.

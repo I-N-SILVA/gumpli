@@ -46,7 +46,7 @@ struct BarView: View {
                     Label(error,systemImage:"exclamationmark.triangle").lineLimit(1)
                     Button("Retry") { store.retrySaving() }
                 } else {
-                    Text(store.pendingWrites > 0 ? "Saving…" : "On this device")
+                    Text(AppController.shared.monitor.ignoresNextCopy ? "The next copy will be skipped" : (store.pendingWrites > 0 ? "Saving…" : "On this device"))
                     Spacer()
                     Text("Type to search · ↩ use clip · ⌘1–9 quick paste")
                 }
@@ -222,9 +222,10 @@ struct BarView: View {
             Button { store.cycleTypeFilter() } label: {
                 Label("Cycle Type Filter", systemImage: "line.3.horizontal.decrease.circle")
             }
-            Button { store.clearHistory() } label: {
+            Button { AppController.shared.confirmClearHistory() } label: {
                 Label("Clear History", systemImage: "trash")
             }
+            Button {AppController.shared.ignoreNextCopy()} label:{Label("Ignore Next Copy",systemImage:"eye.slash")}
             Divider()
             Button { AppController.shared.showAbout() } label: {
                 Label("About Gumpli", systemImage: "info.circle")

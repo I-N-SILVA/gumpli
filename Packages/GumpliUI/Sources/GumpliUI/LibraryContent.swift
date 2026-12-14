@@ -50,7 +50,7 @@ public struct LibraryContent: View {
         }
         .background(.background)
         .disabled(model.isSaving)
-        .tint(GumpliBrand.plum)
+        .tint(GumpliBrand.action)
         .task(id:model.query) {
             do { try await Task.sleep(for:.milliseconds(80)); try Task.checkCancellation(); await model.refresh() }
             catch { }

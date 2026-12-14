@@ -11,6 +11,7 @@ swift build "${args[@]}"
 BIN="$(swift build "${args[@]}" --show-bin-path)/Gumpli"
 "$BIN" --render-icons packaging/Gumpli.iconset
 iconutil -c icns packaging/Gumpli.iconset -o packaging/Gumpli.icns
+if [[ -d "$APP" ]]; then chmod -R u+w "$APP"; rm -rf "$APP"; fi
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Gumpli"
 cp packaging/Gumpli.icns "$APP/Contents/Resources/Gumpli.icns"

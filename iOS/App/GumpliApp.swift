@@ -15,7 +15,7 @@ import GumpliUI
                         description:Text(session.startupError ?? "Your existing library has been left in place."))
                 }
             }
-            .tint(GumpliBrand.plum)
+            .tint(GumpliBrand.action)
             .task {await session.activate()}
             .onChange(of:phase) {_,new in if new == .active {Task {await session.activate()}}}
             .privacySensitive()

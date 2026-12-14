@@ -52,7 +52,7 @@ struct ClipItem: Identifiable, Codable, Equatable {
     var plainText: String? {
         switch type {
         case .image:
-            return nil
+            return text
         case .color:
             return colorHex
         case .file:

@@ -40,6 +40,14 @@ private struct PrivacySettings: View {
                     Label("Add App…", systemImage: "plus")
                 }
             }
+            Section("Capture controls") {
+                Button("Ignore Next Copy") {AppController.shared.ignoreNextCopy()}
+                Text("Skip one sensitive copy without having to remember to resume capture.").font(.caption).foregroundStyle(.secondary)
+                TextField("Ignored clipboard types (comma separated)",text:Binding(
+                    get:{settings.ignoredPasteboardTypes.joined(separator:", ")},
+                    set:{settings.ignoredPasteboardTypes=$0.split(separator:",").map{$0.trimmingCharacters(in:.whitespacesAndNewlines)}.filter{!$0.isEmpty}}))
+                Text("Concealed and transient types are always excluded. Add application-specific types here when needed.").font(.caption).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
     }
@@ -466,8 +474,8 @@ private struct AboutView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal)
             HStack(spacing: 16) {
-                Link("GitHub", destination: URL(string: "https://github.com/momenbasel/gumpli")!)
-                Link("Report an Issue", destination: URL(string: "https://github.com/momenbasel/gumpli/issues")!)
+                Link("GitHub", destination: URL(string: "https://github.com/I-N-SILVA/gumpli")!)
+                Link("Report an Issue", destination: URL(string: "https://github.com/I-N-SILVA/gumpli/issues")!)
             }
             .padding(.top, 4)
             Button("Quit Gumpli", role: .destructive) {

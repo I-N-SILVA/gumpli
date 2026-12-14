@@ -144,7 +144,10 @@ public final class SyncCoordinator: CKSyncEngineDelegate {
         if envelope.kind == .clip, !envelope.deleted, let payload = envelope.payload,
            let name = try CanonicalJSON.decode(ClipRecord.self, from: payload).imageFileName,
            let url = (record["image"] as? CKAsset)?.fileURL {
-            try repository.assets.write(LibraryArchive.boundedRead(url), named: name)
+            let bytes=try LibraryArchive.boundedRead(url)
+            let clip=try CanonicalJSON.decode(ClipRecord.self,from:payload)
+            if let expected=clip.imageHash,StableID.digest(bytes) != expected {throw LibraryFailure.invalidArchive("An iCloud image failed its integrity check.")}
+            try repository.assets.write(bytes, named: name)
         }
         return envelope
     }
@@ -187,6 +190,11 @@ public final class SyncCoordinator: CKSyncEngineDelegate {
             case .sentRecordZoneChanges(let sent):
                 let acknowledged = try sent.savedRecords.map { try decode($0) }
                 try repository.acknowledge(acknowledged)
+                for envelope in acknowledged {
+                    let name=StableID.digest(try CanonicalJSON.encode(envelope))+".json"
+                    let file=repository.directory.appendingPathComponent("SyncStaging").appendingPathComponent(name)
+                    if FileManager.default.fileExists(atPath:file.path) {try FileManager.default.removeItem(at:file)}
+                }
                 for record in sent.savedRecords { try saveFields(record) }
                 for failure in sent.failedRecordSaves {
                     if failure.error.code == .serverRecordChanged, let server = failure.error.serverRecord {

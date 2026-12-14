@@ -1,4 +1,9 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 public enum GumpliBrand {
     public static let pink = Color(red: 0.96, green: 0.38, blue: 0.65)
@@ -6,6 +11,21 @@ public enum GumpliBrand {
     public static let lilac = Color(red: 0.80, green: 0.73, blue: 0.96)
     public static let cream = Color(red: 1, green: 0.97, blue: 0.93)
     public static let plum = Color(red: 0.19, green: 0.10, blue: 0.23)
+    public static var action:Color {
+        #if os(macOS)
+        Color(nsColor:NSColor(name:nil) {appearance in
+            appearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua
+                ? NSColor(red:1,green:0.57,blue:0.75,alpha:1)
+                : NSColor(red:0.64,green:0.10,blue:0.34,alpha:1)
+        })
+        #else
+        Color(uiColor:UIColor {traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red:1,green:0.57,blue:0.75,alpha:1)
+                : UIColor(red:0.64,green:0.10,blue:0.34,alpha:1)
+        })
+        #endif
+    }
     public static let palette = ["#F562A6", "#AFE6CA", "#CCBAF5", "#F3C963", "#8EC9ED"]
 }
 

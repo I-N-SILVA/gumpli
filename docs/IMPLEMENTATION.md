@@ -19,11 +19,11 @@ Gumpli is an implementation alpha, not a completed public launch. The product ro
 Host: Mac16,12; 10 CPU cores; 24 GiB RAM. These measurements are for this development host, not the planned M1/older-iPhone/iPad acceptance matrix.
 
 - Shared core builds using the installed Command Line Tools.
-- 14 real-database integration scenarios passed: forced termination, FTS filters, multi-Pack identity, retention, deletion replay, concurrent edits, outbox acknowledgement, transactional rollback, rich representations, archive round trip, unsafe archive paths, Pesty migration, corrupt database preservation and durable sharing.
+- 18 core integration scenarios passed, including forced termination, FTS filters, multi-Pack identity, retention, deletion replay, concurrent edits, outbox acknowledgement, transactional rollback, rich representations, archive recovery, migration, corrupt database preservation, asset cleanup and metadata-first capture privacy.
 - A 50,000-text-clip fixture seeded in 34.99 seconds. First-page FTS search p95: 49.03 ms over 40 queries, debug build. This meets the search target on this host only.
-- Seven Mac adapter checks passed, including shared identity, membership removal, global deletion, undo after a tombstone, mixed-content ordering, tray geometry and corrupt-storage handling.
+- 14 Mac adapter checks passed: identity, membership removal, global deletion, undo, mixed-content ordering, tray geometry, corruption handling, and real named-pasteboard capture of text, links, RTF, images and file lists. Privacy, pause, own-write suppression and Ignore Next Copy are covered without touching the user's general pasteboard.
 - The Mac executable and local ad hoc app bundle build successfully.
-- XCTest, simulator and hardware results are recorded separately as they become available. The initial local toolchain lacks XCTest and iOS SDKs.
+- [Initial full-Xcode CI](https://github.com/I-N-SILVA/gumpli/actions/runs/49157734434) passed 39 upstream Mac XCTest cases, one shared XCTest, and iOS app/share-extension compilation. The local toolchain lacks XCTest and iOS SDKs. A simulator companion-test step is included in the current CI; its result is recorded after execution.
 
 ## Remaining launch gates
 

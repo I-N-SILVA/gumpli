@@ -173,6 +173,44 @@ import Darwin
             try ShareInbox.publish(clip, at: repo.directory)
             try expect(ShareInbox.drain(at: repo.directory, into: repo) == 0, "Retry duplicated a share")
         }
+        run("Restoring an empty library preserves Forever retention") {
+            let source=try repository("policy-source"),destination=try repository("policy-dest")
+            try source.setRetention(.init(days:0))
+            try source.saveClip(.init(type:.text,text:"Old but intentionally retained",createdAt:Date(timeIntervalSince1970:1)))
+            let url=root.appendingPathComponent("forever.gumpli")
+            try LibraryArchive.export(from:source,to:url)
+            _ = try LibraryArchive.restore(from:url,into:destination)
+            try expect(destination.retention().days==0,"Backup retention was replaced by a destructive default")
+            try expect(destination.retentionCandidates(destination.retention()).isEmpty,"Restored history would be expired")
+        }
+        run("Removing a Pack-only clip's last membership makes it findable in History") {
+            let repo=try repository("saved-only")
+            let clip=ClipRecord(type:.text,text:"Saved outside History",inHistory:false),pack=PackRecord(name:"Saved")
+            try repo.saveClip(clip);try repo.savePack(pack)
+            try repo.saveMembership(.init(packID:pack.id,clipID:clip.id))
+            try expect(repo.search(.init(text:"outside")).first?.id==clip.id,"Global search missed saved content")
+            try repo.deletePack(pack.id)
+            try expect(repo.search(.init()).first?.id==clip.id,"Deleting the Pack hid its content")
+        }
+        run("Unreferenced assets respect the Undo grace period and pending shares") {
+            let repo=try repository("garbage"),now=Date()
+            let orphan=try repo.assets.put(Data([1,2,3]))
+            try expect(repo.collectUnusedAssets(now:now)==0,"Unused asset was deleted without a grace period")
+            try expect(repo.collectUnusedAssets(now:now.addingTimeInterval(299))==0,"Undo grace period was shortened")
+            try expect(repo.collectUnusedAssets(now:now.addingTimeInterval(301))==1,"Unused asset was not collected")
+            try expect(!FileManager.default.fileExists(atPath:repo.assets.url(for:orphan).path),"Collected bytes remain")
+            let shared=try repo.assets.put(Data([4,5,6]))
+            try ShareInbox.publish(.init(type:.image,imageFileName:shared),at:repo.directory)
+            _ = try repo.collectUnusedAssets(now:now.addingTimeInterval(600))
+            _ = try repo.collectUnusedAssets(now:now.addingTimeInterval(1200))
+            try expect(FileManager.default.fileExists(atPath:repo.assets.url(for:shared).path),"Pending share lost its image")
+        }
+        run("Capture policy excludes protected and custom types before reading payloads") {
+            try expect(!CapturePolicy.allows(types:["org.nspasteboard.ConcealedType"],sourceIDs:[],excludedApps:[],ignoredTypes:[],ignoreGenerated:false),"Concealed copy was allowed")
+            try expect(!CapturePolicy.allows(types:["dev.gumpli.private"],sourceIDs:[],excludedApps:[],ignoredTypes:["dev.gumpli.private"],ignoreGenerated:false),"Custom exclusion was ignored")
+            try expect(!CapturePolicy.allows(types:[],sourceIDs:["private.app"],excludedApps:["private.app"],ignoredTypes:[],ignoreGenerated:false),"Source-app exclusion was ignored")
+            try expect(CapturePolicy.allows(types:["public.utf8-plain-text"],sourceIDs:["safe.app"],excludedApps:[],ignoredTypes:[],ignoreGenerated:true),"Ordinary text was blocked")
+        }
 
         if CommandLine.arguments.contains("--benchmark") {
             run("50,000-clip indexed search meets the 100 ms p95 target") {

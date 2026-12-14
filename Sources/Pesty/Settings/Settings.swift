@@ -195,6 +195,7 @@ final class Settings {
     @ObservationIgnored private var isLoaded = false
 
     enum Keys {
+        static let ignoredPasteboardTypes="ignoredPasteboardTypes"
         static let compactTray = "compactTray"
         static let historyLimit = "historyLimit"
         static let historyRetentionMode = "historyRetentionMode"
@@ -225,6 +226,9 @@ final class Settings {
 
     var compactTray: Bool {
         didSet { guard isLoaded else{return};d.set(compactTray,forKey:Keys.compactTray) }
+    }
+    var ignoredPasteboardTypes:[String] {
+        didSet {guard isLoaded else{return};d.set(ignoredPasteboardTypes,forKey:Keys.ignoredPasteboardTypes)}
     }
 
     var historyLimit: Int {
@@ -375,6 +379,7 @@ final class Settings {
 
     private init() {
         compactTray = d.bool(forKey:Keys.compactTray)
+        ignoredPasteboardTypes=d.stringArray(forKey:Keys.ignoredPasteboardTypes) ?? []
         d.register(defaults: [
             Keys.historyLimit: 500,
             Keys.historyRetentionMode: HistoryRetentionMode.timeInterval.rawValue,

@@ -14,20 +14,21 @@ public struct LibraryBrowser: View {
                     GumpliMascot(size:40)
                     Text("gumpli").font(.system(size:26,weight:.heavy,design:.rounded))
                 }.padding(20)
-                List {
-                    Button { model.query = .init() } label: { Label("History",systemImage:"clock") }
-                        .buttonStyle(.plain).padding(.vertical,5)
+                List(selection:Binding<String?>(get:{model.query.packID?.uuidString ?? "history"},set:{value in
+                    guard let value else{return}
+                    model.query = .init(packID:UUID(uuidString:value))
+                })) {
+                    Label("History",systemImage:"clock").tag("history").padding(.vertical,5)
                     Section("Packs") {
                         ForEach(model.packs) { pack in
-                            Button { model.query = .init(packID:pack.id) } label: {
-                                HStack { RoundedRectangle(cornerRadius:4).fill(Color.gumpliHex(pack.colorHex)).frame(width:17,height:21); Text(pack.name); Spacer() }
+                            HStack { RoundedRectangle(cornerRadius:4).fill(Color.gumpliHex(pack.colorHex)).frame(width:17,height:21); Text(pack.name); Spacer() }
                                     .padding(.vertical,5)
-                            }.buttonStyle(.plain)
+                            .tag(pack.id.uuidString)
                             .contextMenu { packMenu(pack) }
                             .listRowBackground(model.query.packID == pack.id ? GumpliBrand.pink.opacity(0.15) : Color.clear)
                         }
                         Button { draft = .init(kind:.newPack,title:"New Pack",value:"") } label: { Label("New Pack",systemImage:"plus") }
-                            .buttonStyle(.plain).foregroundStyle(.secondary)
+                            .buttonStyle(.borderless).foregroundStyle(.secondary)
                     }
                 }.listStyle(.sidebar)
                 VStack(alignment:.leading,spacing:6) {
@@ -48,6 +49,7 @@ public struct LibraryBrowser: View {
                 }.frame(maxWidth:.infinity,maxHeight:.infinity).padding(20)
             }
         }
+        .tint(GumpliBrand.action)
         .sheet(item:$draft) { ClipDraftSheet(draft:$0,model:model) }
         .confirmationDialog("Delete this Pack?",isPresented:Binding(get:{deletingPack != nil},set:{if !$0 {deletingPack=nil}}),titleVisibility:.visible) {
             Button("Delete Pack",role:.destructive) {

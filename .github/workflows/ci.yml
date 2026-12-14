@@ -2,9 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main, 'codex/**']
+    branches: [main]
   pull_request:
     branches: [main]
+
+concurrency:
+  group: gumpli-ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -42,3 +46,9 @@ jobs:
         run: |
           xcodegen generate
           xcodebuild -project Gumpli.xcodeproj -scheme GumpliMobile -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+
+      - name: Test the mobile companion on an available iPhone simulator
+        run: |
+          xcrun simctl list devices available -j > /tmp/gumpli-simulators.json
+          SIMULATOR_ID="$(python3 -c 'import json; data=json.load(open("/tmp/gumpli-simulators.json")); print(next(d["udid"] for group in data["devices"].values() for d in group if d["name"].startswith("iPhone") and d.get("isAvailable",False)))')"
+          xcodebuild -project Gumpli.xcodeproj -scheme GumpliMobile -destination "platform=iOS Simulator,id=$SIMULATOR_ID" CODE_SIGNING_ALLOWED=NO test

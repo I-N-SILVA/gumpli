@@ -432,9 +432,13 @@ public final class LibraryRepository: @unchecked Sendable {
 
     /// Import is additive and idempotent. Existing records, including tombstones,
     /// are never overwritten by a backup or a third-party library.
-    public func importSnapshot(_ snapshot: LibrarySnapshot) throws -> Int {
+    public func importSnapshot(_ snapshot: LibrarySnapshot, restoreRetentionIfEmpty:Bool = false) throws -> Int {
         try database.write { db in
             var imported = 0
+            let initiallyEmpty=(try Int.fetchOne(db,sql:"SELECT COUNT(*) FROM entities WHERE kind='clip' AND deleted=0") ?? 0)==0
+            if restoreRetentionIfEmpty,initiallyEmpty,try readEnvelope("retention_policy",in:db)==nil {
+                _ = try save(snapshot.retention,kind:.retention,id:"policy",in:db)
+            }
             for clip in snapshot.clips {
                 if try readEnvelope(Self.name(.clip, clip.id.uuidString), in: db) == nil {
                     _ = try save(clip, kind: .clip, id: clip.id.uuidString, in: db); imported += 1

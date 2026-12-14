@@ -18,6 +18,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var settingsWindow: NSWindow?
     private var libraryWindow: LibraryWindowController?
     private var welcomeWindow: NSWindow?
+    private var maintenanceTimer: Timer?
     private var previewWindow: NSWindow?
     private var previewedItemID: UUID?
     private var keyMonitor: Any?
@@ -53,6 +54,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
         if !CommandLine.arguments.contains("--demo") { monitor.start() }
+        if !CommandLine.arguments.contains("--demo") {
+            runMaintenance()
+            maintenanceTimer=Timer.scheduledTimer(withTimeInterval:300,repeats:true) { [weak self] _ in
+                Task { @MainActor in self?.runMaintenance() }
+            }
+        }
 
         HotKeyCenter.shared.onTrigger = { [weak self] in self?.toggleBar() }
         HotKeyCenter.shared.start()
@@ -92,8 +99,29 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        maintenanceTimer?.invalidate()
         store.forgetDeletions()
         store.saveNow()
+    }
+
+    private func runMaintenance() {
+        guard let repository=store.repository else{return}
+        store.saveNow()
+        Task {
+            do {
+                try await Task.detached {
+                    let policy=try repository.retention()
+                    _ = try repository.applyRetention(policy)
+                    _ = try repository.collectUnusedAssets()
+                }.value
+                await store.reloadFromRepository()
+                await MacSync.shared.coordinator?.localChangesOccurred()
+            } catch {
+                // Do not replace the library or acknowledge an unsuccessful operation.
+                let alert=NSAlert();alert.messageText="Library maintenance needs attention"
+                alert.informativeText=error.localizedDescription;alert.runModal()
+            }
+        }
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -187,6 +215,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         pause.target = self
         pauseMenuItem = pause
         menu.addItem(withTitle: String(localized: "Clear History"), action: #selector(menuClear), keyEquivalent: "").target = self
+        menu.addItem(withTitle:"Ignore Next Copy",action:#selector(menuIgnoreNextCopy),keyEquivalent:"").target=self
         menu.addItem(.separator())
         let about = menu.addItem(withTitle: String(localized: "About Gumpli"), action: #selector(menuAbout), keyEquivalent: "")
         about.target = self
@@ -207,10 +236,21 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func menuOpen() { showBar() }
     @objc private func menuLibrary() { showLibrary() }
     @objc private func menuSettings() { showSettings() }
-    @objc private func menuClear() { store.clearHistory() }
+    @objc private func menuClear() { confirmClearHistory() }
+    @objc private func menuIgnoreNextCopy() { ignoreNextCopy() }
     @objc private func menuTogglePause() { toggleGumpliPause() }
     @objc private func menuQuit() { NSApp.terminate(nil) }
     @objc private func menuAbout() { showAbout() }
+    func ignoreNextCopy() {
+        monitor.ignoreNextCopy();hideBar();pasteTarget?.activate()
+    }
+    func confirmClearHistory() {
+        guard !store.history.isEmpty else{return}
+        let alert=NSAlert();alert.messageText="Clear \(store.history.count) History entries?"
+        alert.informativeText="Saved Pack content is kept. This clears the recent History list on this device and queues the corresponding changes for your synced library."
+        alert.addButton(withTitle:"Cancel");alert.addButton(withTitle:"Clear History")
+        if alert.runModal() == .alertSecondButtonReturn {store.clearHistory()}
+    }
 
     func toggleGumpliPause() {
         monitor.togglePause()

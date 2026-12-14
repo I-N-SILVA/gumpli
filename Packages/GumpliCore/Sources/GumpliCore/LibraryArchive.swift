@@ -45,6 +45,10 @@ public struct LibraryArchive: Codable, Sendable {
             if let name = clip.imageFileName, archive.assets[name] == nil {
                 throw LibraryFailure.invalidArchive("An image required by a clip is missing.")
             }
+            if let name=clip.imageFileName,let expected=clip.imageHash,let data=archive.assets[name],
+               StableID.digest(data) != expected {
+                throw LibraryFailure.invalidArchive("An image failed its integrity check.")
+            }
         }
         // Content-address imported assets to avoid overwriting existing images
         // from another library which happened to use the same filename.
@@ -57,7 +61,7 @@ public struct LibraryArchive: Codable, Sendable {
                 snapshot.clips[index].imageHash = archive.assets[name].map(StableID.digest)
             }
         }
-        let imported = try repository.importSnapshot(snapshot)
+        let imported = try repository.importSnapshot(snapshot,restoreRetentionIfEmpty:true)
         return ImportReport(imported: imported, alreadyPresent: snapshot.clips.count - imported, warnings: [])
     }
 
