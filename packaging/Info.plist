@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Pesty</string>
+    <string>Gumpli</string>
     <key>CFBundleDisplayName</key>
-    <string>Pesty</string>
+    <string>Gumpli</string>
     <key>CFBundleIdentifier</key>
-    <string>com.greycorelabs.pesty</string>
+    <string>dev.gumpli.mac</string>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleLocalizations</key>
@@ -16,9 +16,9 @@
         <string>zh-Hans</string>
     </array>
     <key>CFBundleExecutable</key>
-    <string>Pesty</string>
+    <string>Gumpli</string>
     <key>CFBundleIconFile</key>
-    <string>Pesty</string>
+    <string>Gumpli</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -29,6 +29,15 @@
     <string>6.0</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
+    <key>GumpliCloudEnabled</key><false/>
+    <key>GumpliCloudContainer</key><string>iCloud.dev.gumpli</string>
+    <key>UTExportedTypeDeclarations</key>
+    <array><dict>
+      <key>UTTypeIdentifier</key><string>dev.gumpli.archive</string>
+      <key>UTTypeDescription</key><string>Gumpli Library Archive</string>
+      <key>UTTypeConformsTo</key><array><string>public.json</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>gumpli</string></array></dict>
+    </dict></array>
     <key>LSUIElement</key>
     <true/>
     <key>NSPrincipalClass</key>

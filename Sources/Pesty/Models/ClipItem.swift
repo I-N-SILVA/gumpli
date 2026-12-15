@@ -16,6 +16,8 @@ struct ClipItem: Identifiable, Codable, Equatable {
 
     var customTitle: String?
     var createdAt: Date
+    var deviceID: String?
+    var deviceName: String?
 
     init(id: UUID = UUID(),
          type: ClipType,
@@ -50,7 +52,7 @@ struct ClipItem: Identifiable, Codable, Equatable {
     var plainText: String? {
         switch type {
         case .image:
-            return nil
+            return text
         case .color:
             return colorHex
         case .file:
@@ -89,6 +91,7 @@ struct ClipItem: Identifiable, Codable, Equatable {
     }
 
     func sameContent(as other: ClipItem) -> Bool {
+        guard customTitle == other.customTitle, rtfData == other.rtfData, htmlData == other.htmlData else { return false }
         guard type == other.type else { return false }
         switch type {
         case .image:

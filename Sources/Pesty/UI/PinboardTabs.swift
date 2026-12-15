@@ -6,7 +6,7 @@ struct PinboardTabs: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                pill(title: String(localized: "Clipboard"),
+                pill(title: String(localized: "History"),
                      dot: nil,
                      icon: "clock",
                      selected: store.source == .history) {
@@ -24,7 +24,7 @@ struct PinboardTabs: View {
                     .help("Double-click or right-click to rename")
                     .contextMenu {
                         Button("Rename…") { rename(board) }
-                        Button("Delete Pinboard", role: .destructive) {
+                        Button("Delete Pack", role: .destructive) {
                             store.deletePinboard(board.id)
                         }
                     }
@@ -38,7 +38,7 @@ struct PinboardTabs: View {
                         .background(Theme.fieldBG, in: Circle())
                 }
                 .buttonStyle(.plain)
-                .help("New Pinboard")
+                .help("New Pack")
             }
         }
     }
@@ -69,12 +69,12 @@ struct PinboardTabs: View {
     }
 
     private func addPinboard() {
-        let board = store.addPinboard(name: String(localized: "New Pinboard"))
+        let board = store.addPinboard(name: String(localized: "New Pack"))
         store.source = .pinboard(board.id)
     }
 
     private func rename(_ board: Pinboard) {
-        if let name = TextPrompt.run(title: String(localized: "Rename Pinboard"),
+        if let name = TextPrompt.run(title: String(localized: "Rename Pack"),
                                      message: String(localized: "Enter a new name"),
                                      defaultValue: board.name) {
             store.renamePinboard(board.id, to: name)

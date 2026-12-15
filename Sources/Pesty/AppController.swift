@@ -1,6 +1,8 @@
 import AppKit
 import SwiftUI
 import Carbon.HIToolbox
+import GumpliCore
+import GumpliUI
 
 @MainActor
 final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
@@ -8,12 +10,17 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     let store = ClipboardStore.shared
     let monitor = ClipboardMonitor()
+    var isSamplePreview: Bool { CommandLine.arguments.contains("--demo") }
+    private var openingRealLibrary = false
     private let copyToast = CopyToastController()
 
     private var barController: BarWindowController?
     private var statusItem: NSStatusItem?
     private var pauseMenuItem: NSMenuItem?
     private var settingsWindow: NSWindow?
+    private var libraryWindow: LibraryWindowController?
+    private var welcomeWindow: NSWindow?
+    private var maintenanceTimer: Timer?
     private var previewWindow: NSWindow?
     private var previewedItemID: UUID?
     private var keyMonitor: Any?
@@ -48,7 +55,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self, selector: #selector(screenParametersChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
-        monitor.start()
+        if !isSamplePreview && Settings.shared.onboarded { monitor.start() }
+        if !CommandLine.arguments.contains("--demo") {
+            runMaintenance()
+            maintenanceTimer=Timer.scheduledTimer(withTimeInterval:300,repeats:true) { [weak self] _ in
+                Task { @MainActor in self?.runMaintenance() }
+            }
+        }
 
         HotKeyCenter.shared.onTrigger = { [weak self] in self?.toggleBar() }
         HotKeyCenter.shared.start()
@@ -57,25 +70,26 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         if Settings.shared.launchAtLogin { LaunchAtLogin.set(enabled: true) }
 
-        #if MAS
-        // CKSyncEngine handles the push payloads itself; the app only registers.
-        NSApplication.shared.registerForRemoteNotifications()
-        if Settings.shared.cloudKitSync { CloudSyncService.shared.start() }
-        #endif
+        if Settings.shared.cloudKitSync, !CommandLine.arguments.contains("--demo") {
+            NSApplication.shared.registerForRemoteNotifications()
+            Task { await MacSync.shared.coordinator?.start() }
+        }
 
         if CommandLine.arguments.contains("--demo") {
             store.seedDemo()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                self?.showBar()
+                if CommandLine.arguments.contains("--library") { self?.showLibrary() }
+                else { self?.showBar() }
             }
             return
         }
 
-        if !Settings.shared.onboarded {
+        if !Settings.shared.onboarded || CommandLine.arguments.contains("--onboarding") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-                self?.showSettings()
+                self?.showWelcome()
             }
-            Settings.shared.onboarded = true
+        } else if CommandLine.arguments.contains("--library") {
+            showLibrary()
         }
     }
 
@@ -87,8 +101,29 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        maintenanceTimer?.invalidate()
         store.forgetDeletions()
         store.saveNow()
+    }
+
+    private func runMaintenance() {
+        guard let repository=store.repository else{return}
+        store.saveNow()
+        Task {
+            do {
+                try await Task.detached {
+                    let policy=try repository.retention()
+                    _ = try repository.applyRetention(policy)
+                    _ = try repository.collectUnusedAssets()
+                }.value
+                await store.reloadFromRepository()
+                await MacSync.shared.coordinator?.localChangesOccurred()
+            } catch {
+                // Do not replace the library or acknowledge an unsuccessful operation.
+                let alert=NSAlert();alert.messageText="Library maintenance needs attention"
+                alert.informativeText=error.localizedDescription;alert.runModal()
+            }
+        }
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -99,11 +134,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// Reopening from Finder, Spotlight, or the Dock surfaces the app.
     ///
-    /// The escape hatch comes first: Pesty is an accessory app, so with the status
+    /// The escape hatch comes first: Gumpli is an accessory app, so with the status
     /// item hidden there is no Dock icon, no window, and no menu - and if the global
     /// hotkey failed to register because another app already owns the combination,
     /// there is no way back in at all short of deleting the preference from Terminal.
-    /// Opening Pesty again brings the icon back and shows Settings so the user can
+    /// Opening Gumpli again brings the icon back and shows Settings so the user can
     /// fix whatever forced the relaunch.
     ///
     /// A normal reopen shows the Paste Bar - the primary interface should be
@@ -112,6 +147,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// presentation state instead; a duplicate reopen event coalesces naturally
     /// because `isPresented` flips as soon as the first show begins.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if isSamplePreview { showLibrary(); return true }
         if !Settings.shared.showMenuBarIcon {
             Settings.shared.showMenuBarIcon = true
             setMenuBarIconVisible(true)
@@ -129,12 +165,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: String(localized: "About Pesty"), action: #selector(menuAbout), keyEquivalent: "").target = self
+        appMenu.addItem(withTitle: String(localized: "About Gumpli"), action: #selector(menuAbout), keyEquivalent: "").target = self
         appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Open Library", action: #selector(menuLibrary), keyEquivalent: "l").target = self
+        appMenu.addItem(withTitle:"Getting Started…",action:#selector(menuGettingStarted),keyEquivalent:"").target=self
         appMenu.addItem(withTitle: String(localized: "Settings…"), action: #selector(menuSettings), keyEquivalent: ",").target = self
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: String(localized: "Hide Pesty"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        appMenu.addItem(withTitle: String(localized: "Quit Pesty"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: String(localized: "Hide Gumpli"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: String(localized: "Quit Gumpli"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
 
@@ -172,18 +210,25 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         updateStatusItemIcon(item)
         let menu = NSMenu()
-        menu.addItem(withTitle: String(localized: "Open Pesty   \(Settings.shared.hotkeyDisplay)"),
+        if isSamplePreview {
+            menu.addItem(withTitle:"Sample Preview · Capture Off",action:nil,keyEquivalent:"")
+            menu.addItem(withTitle:"Use My Clipboard…",action:#selector(menuUseRealLibrary),keyEquivalent:"").target=self
+            menu.addItem(.separator())
+        }
+        menu.addItem(withTitle: String(localized: "Open Gumpli   \(Settings.shared.hotkeyDisplay)"),
                      action: #selector(menuOpen), keyEquivalent: "").target = self
         menu.addItem(.separator())
+        menu.addItem(withTitle:"Open Library",action:#selector(menuLibrary),keyEquivalent:"l").target=self
         menu.addItem(withTitle: String(localized: "Settings…"), action: #selector(menuSettings), keyEquivalent: ",").target = self
-        let pause = menu.addItem(withTitle: String(localized: "Pause Pesty"), action: #selector(menuTogglePause), keyEquivalent: "")
+        let pause = menu.addItem(withTitle: String(localized: "Pause Gumpli"), action: #selector(menuTogglePause), keyEquivalent: "")
         pause.target = self
         pauseMenuItem = pause
         menu.addItem(withTitle: String(localized: "Clear History"), action: #selector(menuClear), keyEquivalent: "").target = self
+        menu.addItem(withTitle:"Ignore Next Copy",action:#selector(menuIgnoreNextCopy),keyEquivalent:"").target=self
         menu.addItem(.separator())
-        let about = menu.addItem(withTitle: String(localized: "About Pesty"), action: #selector(menuAbout), keyEquivalent: "")
+        let about = menu.addItem(withTitle: String(localized: "About Gumpli"), action: #selector(menuAbout), keyEquivalent: "")
         about.target = self
-        menu.addItem(withTitle: String(localized: "Quit Pesty"), action: #selector(menuQuit), keyEquivalent: "q").target = self
+        menu.addItem(withTitle: String(localized: "Quit Gumpli"), action: #selector(menuQuit), keyEquivalent: "q").target = self
         item.menu = menu
         statusItem = item
     }
@@ -198,29 +243,39 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func menuOpen() { showBar() }
+    @objc private func menuLibrary() { showLibrary() }
     @objc private func menuSettings() { showSettings() }
-    @objc private func menuClear() { store.clearHistory() }
-    @objc private func menuTogglePause() { togglePestyPause() }
+    @objc private func menuClear() { confirmClearHistory() }
+    @objc private func menuIgnoreNextCopy() { ignoreNextCopy() }
+    @objc private func menuTogglePause() { toggleGumpliPause() }
     @objc private func menuQuit() { NSApp.terminate(nil) }
     @objc private func menuAbout() { showAbout() }
+    func ignoreNextCopy() {
+        monitor.ignoreNextCopy();hideBar();pasteTarget?.activate()
+    }
+    func confirmClearHistory() {
+        guard !store.history.isEmpty else{return}
+        let alert=NSAlert();alert.messageText="Clear \(store.history.count) History entries?"
+        alert.informativeText="Saved Pack content is kept. This clears the recent History list on this device and queues the corresponding changes for your synced library."
+        alert.addButton(withTitle:"Cancel");alert.addButton(withTitle:"Clear History")
+        if alert.runModal() == .alertSecondButtonReturn {store.clearHistory()}
+    }
 
-    func togglePestyPause() {
+    func toggleGumpliPause() {
         monitor.togglePause()
-        pauseMenuItem?.title = monitor.isPaused ? String(localized: "Resume Pesty") : String(localized: "Pause Pesty")
+        pauseMenuItem?.title = monitor.isPaused ? String(localized: "Resume Gumpli") : String(localized: "Pause Gumpli")
         if let item = statusItem { updateStatusItemIcon(item) }
     }
 
     private func updateStatusItemIcon(_ item: NSStatusItem) {
-        item.button?.image = NSImage(
-            systemSymbolName: monitor.isPaused ? "pause.circle" : "doc.on.clipboard",
-            accessibilityDescription: "Pesty")
+        item.button?.image = monitor.isPaused ? NSImage(systemSymbolName:"pause.circle",accessibilityDescription:"Gumpli paused") : IconRenderer.menuImage()
         item.button?.image?.isTemplate = true
     }
 
     func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "Pesty",
+            .applicationName: "Gumpli",
             .applicationVersion: Bundle.main.appVersion,
             .credits: NSAttributedString(
                 string: String(localized: "A free, open-source clipboard manager for macOS.\nInspired by Paste."),
@@ -229,16 +284,56 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func toggleICloudSync() {
-        let enabling = !Settings.shared.iCloudSync
-        if enabling && !ClipboardStore.shared.iCloudAvailable {
-            let alert = NSAlert()
-            alert.messageText = String(localized: "iCloud Drive Unavailable")
-            alert.informativeText = String(localized: "Sign in to iCloud and enable iCloud Drive in System Settings to sync your clipboard across your Macs.")
-            alert.runModal()
-            return
+        Settings.shared.cloudKitSync.toggle()
+        if Settings.shared.cloudKitSync { Task { await MacSync.shared.coordinator?.start() } }
+        else { MacSync.shared.coordinator?.stop() }
+    }
+
+    func showLibrary() {
+        hideBar()
+        guard let repository=store.repository,let sync=MacSync.shared.coordinator else {
+            let alert=NSAlert();alert.messageText="Library unavailable"
+            alert.informativeText=store.persistenceError ?? "The library could not be opened."
+            alert.runModal();return
         }
-        Settings.shared.iCloudSync = enabling
-        ClipboardStore.shared.setICloudSync(enabling)
+        if libraryWindow == nil { libraryWindow=LibraryWindowController(repository:repository,sync:sync) }
+        libraryWindow?.present()
+    }
+    @objc private func menuUseRealLibrary() { openRealLibrary() }
+
+    func openRealLibrary() {
+        guard isSamplePreview else { showLibrary(); return }
+        guard !openingRealLibrary else {return}
+        openingRealLibrary = true
+        // A new process is required because the preview has isolated data and
+        // preferences. Never copy sample clips into the user's real library.
+        do {
+            let process=Process();process.executableURL=Bundle.main.executableURL
+            process.arguments=["--after-preview-exit",String(ProcessInfo.processInfo.processIdentifier),"--library"]
+            try process.run()
+            NSApp.terminate(nil)
+        } catch {
+            openingRealLibrary = false
+            let alert=NSAlert();alert.messageText="Could not open your library"
+            alert.informativeText=error.localizedDescription;alert.runModal()
+        }
+    }
+    @objc private func menuGettingStarted() {showGettingStarted()}
+    func showGettingStarted() {
+        guard !isSamplePreview else {showLibrary();return}
+        if welcomeWindow?.isVisible != true {Settings.shared.onboardingStep=0}
+        showWelcome()
+    }
+    private func showWelcome() {
+        if let window=welcomeWindow,window.isVisible {NSApp.activate(ignoringOtherApps:true);window.makeKeyAndOrderFront(nil);return}
+        let window=NSWindow(contentRect:NSRect(x:0,y:0,width:560,height:680),styleMask:[.titled,.closable,.resizable],backing:.buffered,defer:false)
+        window.minSize=NSSize(width:500,height:540)
+        window.title="Welcome to Gumpli";window.isReleasedWhenClosed=false
+        window.contentView=NSHostingView(rootView:MacOnboardingView { [weak self] in
+            Settings.shared.onboarded=true;Settings.shared.onboardingStep=0
+            self?.welcomeWindow?.close();self?.showLibrary()
+        })
+        welcomeWindow=window;window.center();NSApp.activate(ignoringOtherApps:true);window.makeKeyAndOrderFront(nil)
     }
 
     func beginBarResize(at screenPoint: NSPoint) {
@@ -283,7 +378,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func systemDidWake() {
         barController?.forceHide()
         stopKeyMonitor()
-        HotKeyCenter.shared.reload()
+        HotKeyCenter.shared.recoverAfterWake()
     }
 
     /// Docking, undocking, and resolution changes can leave the bar sized for a screen
@@ -300,7 +395,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func showBar() {
         let front = NSWorkspace.shared.frontmostApplication
-        if let front, !isPesty(front) {
+        if let front, !isGumpli(front) {
             previousApp = front
             lastActiveApp = front
         }
@@ -368,16 +463,16 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         pasteItems(store.selectedItems)
     }
 
-    /// The app that will receive a paste after the floating Pesty panel closes.
+    /// The app that will receive a paste after the floating Gumpli panel closes.
     /// `previousApp` is captured before the panel activates, while
     /// `lastActiveApp` covers menu-bar and reopen paths where it is unavailable.
     private var pasteTarget: NSRunningApplication? {
-        [lastActiveApp, previousApp, NSWorkspace.shared.frontmostApplication]
+        [previousApp, lastActiveApp, NSWorkspace.shared.frontmostApplication]
             .compactMap { $0 }
-            .first { !$0.isTerminated && !isPesty($0) }
+            .first { !$0.isTerminated && !isGumpli($0) }
     }
 
-    private func isPesty(_ app: NSRunningApplication) -> Bool {
+    private func isGumpli(_ app: NSRunningApplication) -> Bool {
         if app.processIdentifier == ProcessInfo.processInfo.processIdentifier { return true }
         guard let bundleID = Bundle.main.bundleIdentifier else { return false }
         return app.bundleIdentifier == bundleID
@@ -602,7 +697,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let view = SettingsView()
         let host = NSHostingController(rootView: view)
         let win = NSWindow(contentViewController: host)
-        win.title = String(localized: "Pesty Settings")
+        win.title = String(localized: "Gumpli Settings")
         win.styleMask = [.titled, .closable, .miniaturizable]
         win.setContentSize(NSSize(width: 520, height: 560))
         win.center()
@@ -625,7 +720,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             showSettings()
             return true
         case kVK_ANSI_P:
-            togglePestyPause()
+            toggleGumpliPause()
             return true
         case kVK_ANSI_F:
             // Quick content-type filter: All -> each type present -> All.

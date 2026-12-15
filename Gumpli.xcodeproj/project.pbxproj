@@ -1,0 +1,696 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1DFD9BC642215D74138153D1 /* GumpliUI in Frameworks */ = {isa = PBXBuildFile; productRef = B4A8563E3E70B62494119E93 /* GumpliUI */; };
+		2205ACEB85F2756F4985721E /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 206C8BD97A251D6FEEE51FC5 /* ShareViewController.swift */; };
+		33AAB244F3F08E9973AC7CDF /* ProviderClipDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CB59D0AFF226CBFFB1AF9E3 /* ProviderClipDecoder.swift */; };
+		3AC9443ABDEE01676592E6F2 /* GumpliCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4E770A3B94DE5E97FFEFEE1C /* GumpliCore */; };
+		41F35174EC372E4D9D645AD6 /* ProviderClipDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CB59D0AFF226CBFFB1AF9E3 /* ProviderClipDecoder.swift */; };
+		5541893A89CBABE3AA540701 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 96548A63ADD443A3C9DC6BA6 /* PrivacyInfo.xcprivacy */; };
+		5E010597873BBF9AF7F4C38F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 19ADED362658B8A7F5D93B31 /* Assets.xcassets */; };
+		7A8BC491081E78F539170785 /* MobileSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD2C0F75D221A6D0B2B05EBE /* MobileSettings.swift */; };
+		83BD97D24283E576B6E1D1E0 /* GumpliCore in Frameworks */ = {isa = PBXBuildFile; productRef = A825DB3B87A50D6E5727776F /* GumpliCore */; };
+		8C3F37C326038708B8D046EC /* MobileEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 028CBCEA7C461B4732D68D27 /* MobileEnvironment.swift */; };
+		9C7895FA4C329351F84C1465 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 96548A63ADD443A3C9DC6BA6 /* PrivacyInfo.xcprivacy */; };
+		AA2D34B6E62CC9884E422325 /* MobileRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C53E508B75B99AA18B11FD /* MobileRoot.swift */; };
+		B21AE1BAA9DCCE581CFB77DE /* GumpliCore in Frameworks */ = {isa = PBXBuildFile; productRef = B2E9144DFF8B0BEFAB245B8C /* GumpliCore */; };
+		BFDC4624A9FDAFED2084D036 /* MobileSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 340EA09087EF4933119FEC36 /* MobileSession.swift */; };
+		CDECF8C20524C60D5D9596C3 /* MobileClipboardAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BC40F919CE32E9F56ADD62F /* MobileClipboardAdapter.swift */; };
+		F1AD9665ED47FDC13C970D67 /* GumpliShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 17A74F62E2C98015724A35E8 /* GumpliShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F53E5CDF5DFF6436FBF74914 /* CompanionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB4E444393AE080E697FE00B /* CompanionTests.swift */; };
+		F95608717D3B65920AE20BA5 /* GumpliApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07FBAE7512B0EF053E880134 /* GumpliApp.swift */; };
+		F99396B3C1E0793D61703DDC /* MobileEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 028CBCEA7C461B4732D68D27 /* MobileEnvironment.swift */; };
+		FEC2460467619C4BB8F409E6 /* GumpliUI in Frameworks */ = {isa = PBXBuildFile; productRef = 67A805332285CFE6BFEE49E6 /* GumpliUI */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		0B69B7D67BBCB6424E956955 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6A05B9BC7AF8E409E57EB94B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F81D2AB33073339E1590C34F;
+			remoteInfo = GumpliMobile;
+		};
+		344EA306EDE6D088B45FF07D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6A05B9BC7AF8E409E57EB94B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 85F5A5AB0A60B6FFA87D989A;
+			remoteInfo = GumpliShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		62B08452B5028A66170A608B /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F1AD9665ED47FDC13C970D67 /* GumpliShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		028CBCEA7C461B4732D68D27 /* MobileEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileEnvironment.swift; sourceTree = "<group>"; };
+		07FBAE7512B0EF053E880134 /* GumpliApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GumpliApp.swift; sourceTree = "<group>"; };
+		0F36A872D052BB3C123B6258 /* GumpliMobileTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GumpliMobileTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		13C53E508B75B99AA18B11FD /* MobileRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileRoot.swift; sourceTree = "<group>"; };
+		17A74F62E2C98015724A35E8 /* GumpliShare.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = GumpliShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		19ADED362658B8A7F5D93B31 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		206C8BD97A251D6FEEE51FC5 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		340EA09087EF4933119FEC36 /* MobileSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileSession.swift; sourceTree = "<group>"; };
+		3CB59D0AFF226CBFFB1AF9E3 /* ProviderClipDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderClipDecoder.swift; sourceTree = "<group>"; };
+		7BC40F919CE32E9F56ADD62F /* MobileClipboardAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileClipboardAdapter.swift; sourceTree = "<group>"; };
+		9313ACFA53FEA3AA730938D3 /* GumpliCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = GumpliCore; path = Packages/GumpliCore; sourceTree = SOURCE_ROOT; };
+		96548A63ADD443A3C9DC6BA6 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		AC7D7F02089DF0554F1E77A0 /* Local.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Local.xcconfig; sourceTree = "<group>"; };
+		BE955A30A74042889F75FF41 /* GumpliMobile.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = GumpliMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D14FF265A226A41D00997EAB /* GumpliUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = GumpliUI; path = Packages/GumpliUI; sourceTree = SOURCE_ROOT; };
+		FB4E444393AE080E697FE00B /* CompanionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionTests.swift; sourceTree = "<group>"; };
+		FD2C0F75D221A6D0B2B05EBE /* MobileSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileSettings.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		13FB1051EDCEAFF3D6CBFC21 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B21AE1BAA9DCCE581CFB77DE /* GumpliCore in Frameworks */,
+				FEC2460467619C4BB8F409E6 /* GumpliUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9E5F2C550670F59AF38E8F02 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				83BD97D24283E576B6E1D1E0 /* GumpliCore in Frameworks */,
+				1DFD9BC642215D74138153D1 /* GumpliUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EACB08E061F493828068FE1A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3AC9443ABDEE01676592E6F2 /* GumpliCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		12F6C85B6C52D0817AB4C938 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				19ADED362658B8A7F5D93B31 /* Assets.xcassets */,
+				6627466FE59B4C2465FF0E29 /* App */,
+				2F7075386438BDE3CD1D4DB9 /* Configuration */,
+				C268CE685CE19C614D946582 /* Shared */,
+				78D7757C857A037FDA9EE604 /* ShareExtension */,
+				2BCEB7868E7483AAE3DFF74A /* Tests */,
+			);
+			path = iOS;
+			sourceTree = "<group>";
+		};
+		2BCEB7868E7483AAE3DFF74A /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				FB4E444393AE080E697FE00B /* CompanionTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		2F7075386438BDE3CD1D4DB9 /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				96548A63ADD443A3C9DC6BA6 /* PrivacyInfo.xcprivacy */,
+			);
+			path = Configuration;
+			sourceTree = "<group>";
+		};
+		6627466FE59B4C2465FF0E29 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				07FBAE7512B0EF053E880134 /* GumpliApp.swift */,
+				7BC40F919CE32E9F56ADD62F /* MobileClipboardAdapter.swift */,
+				13C53E508B75B99AA18B11FD /* MobileRoot.swift */,
+				340EA09087EF4933119FEC36 /* MobileSession.swift */,
+				FD2C0F75D221A6D0B2B05EBE /* MobileSettings.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		78D7757C857A037FDA9EE604 /* ShareExtension */ = {
+			isa = PBXGroup;
+			children = (
+				206C8BD97A251D6FEEE51FC5 /* ShareViewController.swift */,
+			);
+			path = ShareExtension;
+			sourceTree = "<group>";
+		};
+		8378F8BA275A2F76CC9E34A6 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				9313ACFA53FEA3AA730938D3 /* GumpliCore */,
+				D14FF265A226A41D00997EAB /* GumpliUI */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		B908571E34FEC6785C40E4B8 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BE955A30A74042889F75FF41 /* GumpliMobile.app */,
+				0F36A872D052BB3C123B6258 /* GumpliMobileTests.xctest */,
+				17A74F62E2C98015724A35E8 /* GumpliShare.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C268CE685CE19C614D946582 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				028CBCEA7C461B4732D68D27 /* MobileEnvironment.swift */,
+				3CB59D0AFF226CBFFB1AF9E3 /* ProviderClipDecoder.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		C8A667E834985166E5E44892 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				AC7D7F02089DF0554F1E77A0 /* Local.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		FC7F2CA2E2F4E9ED9199FA78 = {
+			isa = PBXGroup;
+			children = (
+				C8A667E834985166E5E44892 /* Config */,
+				12F6C85B6C52D0817AB4C938 /* iOS */,
+				8378F8BA275A2F76CC9E34A6 /* Packages */,
+				B908571E34FEC6785C40E4B8 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4D84394450B342ACCBD0476B /* GumpliMobileTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 92A76002997CF282D7237AF0 /* Build configuration list for PBXNativeTarget "GumpliMobileTests" */;
+			buildPhases = (
+				DFF20F1ED4F1CFF2A0A30F1E /* Sources */,
+				EACB08E061F493828068FE1A /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E9A0E0DC6EC15DFA9D0EFFEB /* PBXTargetDependency */,
+			);
+			name = GumpliMobileTests;
+			packageProductDependencies = (
+				4E770A3B94DE5E97FFEFEE1C /* GumpliCore */,
+			);
+			productName = GumpliMobileTests;
+			productReference = 0F36A872D052BB3C123B6258 /* GumpliMobileTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		85F5A5AB0A60B6FFA87D989A /* GumpliShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 30F328785DD408802725AAF9 /* Build configuration list for PBXNativeTarget "GumpliShare" */;
+			buildPhases = (
+				60E837CDEB07D6835AA4A5FA /* Sources */,
+				1E31E36E14BE91AAA3BB2C0D /* Resources */,
+				13FB1051EDCEAFF3D6CBFC21 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GumpliShare;
+			packageProductDependencies = (
+				B2E9144DFF8B0BEFAB245B8C /* GumpliCore */,
+				67A805332285CFE6BFEE49E6 /* GumpliUI */,
+			);
+			productName = GumpliShare;
+			productReference = 17A74F62E2C98015724A35E8 /* GumpliShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F81D2AB33073339E1590C34F /* GumpliMobile */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F67D1621A51F153369F68CE4 /* Build configuration list for PBXNativeTarget "GumpliMobile" */;
+			buildPhases = (
+				ED7EA5B05CD90E398572248E /* Sources */,
+				496B13BA57C8D36FAC26B2BE /* Resources */,
+				9E5F2C550670F59AF38E8F02 /* Frameworks */,
+				62B08452B5028A66170A608B /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9046405623B399B93C69E7E8 /* PBXTargetDependency */,
+			);
+			name = GumpliMobile;
+			packageProductDependencies = (
+				A825DB3B87A50D6E5727776F /* GumpliCore */,
+				B4A8563E3E70B62494119E93 /* GumpliUI */,
+			);
+			productName = GumpliMobile;
+			productReference = BE955A30A74042889F75FF41 /* GumpliMobile.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		6A05B9BC7AF8E409E57EB94B /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					4D84394450B342ACCBD0476B = {
+						ProvisioningStyle = Automatic;
+					};
+					85F5A5AB0A60B6FFA87D989A = {
+						ProvisioningStyle = Automatic;
+					};
+					F81D2AB33073339E1590C34F = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 64C0CE2892A6556A8D08EB51 /* Build configuration list for PBXProject "Gumpli" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = FC7F2CA2E2F4E9ED9199FA78;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7E2646B0A9FB72922BAD1241 /* XCLocalSwiftPackageReference "Packages/GumpliCore" */,
+				42CE83DAACC24701A280C290 /* XCLocalSwiftPackageReference "Packages/GumpliUI" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B908571E34FEC6785C40E4B8 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F81D2AB33073339E1590C34F /* GumpliMobile */,
+				4D84394450B342ACCBD0476B /* GumpliMobileTests */,
+				85F5A5AB0A60B6FFA87D989A /* GumpliShare */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		1E31E36E14BE91AAA3BB2C0D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9C7895FA4C329351F84C1465 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		496B13BA57C8D36FAC26B2BE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E010597873BBF9AF7F4C38F /* Assets.xcassets in Resources */,
+				5541893A89CBABE3AA540701 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		60E837CDEB07D6835AA4A5FA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F99396B3C1E0793D61703DDC /* MobileEnvironment.swift in Sources */,
+				41F35174EC372E4D9D645AD6 /* ProviderClipDecoder.swift in Sources */,
+				2205ACEB85F2756F4985721E /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DFF20F1ED4F1CFF2A0A30F1E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F53E5CDF5DFF6436FBF74914 /* CompanionTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ED7EA5B05CD90E398572248E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F95608717D3B65920AE20BA5 /* GumpliApp.swift in Sources */,
+				CDECF8C20524C60D5D9596C3 /* MobileClipboardAdapter.swift in Sources */,
+				8C3F37C326038708B8D046EC /* MobileEnvironment.swift in Sources */,
+				AA2D34B6E62CC9884E422325 /* MobileRoot.swift in Sources */,
+				BFDC4624A9FDAFED2084D036 /* MobileSession.swift in Sources */,
+				7A8BC491081E78F539170785 /* MobileSettings.swift in Sources */,
+				33AAB244F3F08E9973AC7CDF /* ProviderClipDecoder.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		9046405623B399B93C69E7E8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 85F5A5AB0A60B6FFA87D989A /* GumpliShare */;
+			targetProxy = 344EA306EDE6D088B45FF07D /* PBXContainerItemProxy */;
+		};
+		E9A0E0DC6EC15DFA9D0EFFEB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F81D2AB33073339E1590C34F /* GumpliMobile */;
+			targetProxy = 0B69B7D67BBCB6424E956955 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		30BD0F31A39D89E319374DF8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = iOS/Configuration/Share.entitlements;
+				INFOPLIST_FILE = "iOS/Configuration/Share-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GUMPLI_SHARE_BUNDLE_ID)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		3C9E32B10FD068A9F2D73CC6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.gumpli.mobile.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GumpliMobile.app/GumpliMobile";
+			};
+			name = Release;
+		};
+		4F9E65E197C61D4CACDB0AB6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = iOS/Configuration/App.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = "iOS/Configuration/App-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GUMPLI_MOBILE_BUNDLE_ID)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		624F3B0A0484EB0323740998 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = iOS/Configuration/App.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = "iOS/Configuration/App-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GUMPLI_MOBILE_BUNDLE_ID)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		917FC5964230C7E08547F02F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = iOS/Configuration/Share.entitlements;
+				INFOPLIST_FILE = "iOS/Configuration/Share-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GUMPLI_SHARE_BUNDLE_ID)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		C084AFF3E67284457C1FB7D4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AC7D7F02089DF0554F1E77A0 /* Local.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		E9CFDAA4818E87DD80D6CC41 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.gumpli.mobile.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GumpliMobile.app/GumpliMobile";
+			};
+			name = Debug;
+		};
+		F25DC414FAC1C5641FCD7DE6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AC7D7F02089DF0554F1E77A0 /* Local.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		30F328785DD408802725AAF9 /* Build configuration list for PBXNativeTarget "GumpliShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				30BD0F31A39D89E319374DF8 /* Debug */,
+				917FC5964230C7E08547F02F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		64C0CE2892A6556A8D08EB51 /* Build configuration list for PBXProject "Gumpli" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C084AFF3E67284457C1FB7D4 /* Debug */,
+				F25DC414FAC1C5641FCD7DE6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		92A76002997CF282D7237AF0 /* Build configuration list for PBXNativeTarget "GumpliMobileTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E9CFDAA4818E87DD80D6CC41 /* Debug */,
+				3C9E32B10FD068A9F2D73CC6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F67D1621A51F153369F68CE4 /* Build configuration list for PBXNativeTarget "GumpliMobile" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				624F3B0A0484EB0323740998 /* Debug */,
+				4F9E65E197C61D4CACDB0AB6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		42CE83DAACC24701A280C290 /* XCLocalSwiftPackageReference "Packages/GumpliUI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/GumpliUI;
+		};
+		7E2646B0A9FB72922BAD1241 /* XCLocalSwiftPackageReference "Packages/GumpliCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/GumpliCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4E770A3B94DE5E97FFEFEE1C /* GumpliCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GumpliCore;
+		};
+		67A805332285CFE6BFEE49E6 /* GumpliUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GumpliUI;
+		};
+		A825DB3B87A50D6E5727776F /* GumpliCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GumpliCore;
+		};
+		B2E9144DFF8B0BEFAB245B8C /* GumpliCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GumpliCore;
+		};
+		B4A8563E3E70B62494119E93 /* GumpliUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GumpliUI;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 6A05B9BC7AF8E409E57EB94B /* Project object */;
+}

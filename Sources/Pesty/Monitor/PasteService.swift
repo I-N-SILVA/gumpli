@@ -17,7 +17,7 @@ enum PasteFormat {
 @MainActor
 enum PasteService {
     private static let sourceType = NSPasteboard.PasteboardType("org.nspasteboard.source")
-    private static let packagedBundleID = "com.greycorelabs.pesty"
+    private static let packagedBundleID = "dev.gumpli.mac"
 
     /// How long the target app gets to read one clip of a multi-clip paste
     /// before the next one replaces it on the pasteboard. Nothing reports
@@ -97,6 +97,7 @@ enum PasteService {
         case .text, .link:
             if let t = item.text { pasteboard.setString(t, forType: .string) }
         }
+        if format == .original, let html=item.htmlData { pasteboard.setData(html,forType:.html) }
         markSource(of: item, on: pasteboard)
         return pasteboard.changeCount
     }
@@ -154,13 +155,18 @@ enum PasteService {
         #else
         // Direct-download build: optionally paste straight into the active app by
         // synthesizing ⌘V. This requires the user's Accessibility grant.
-        guard Settings.shared.pasteDirectly else { return }
+        guard Settings.shared.pasteDirectly else { target.activate(); return }
         guard AXIsProcessTrusted() else {
             AppController.shared.noteBlockedDirectPaste()
+            target.activate()
             return
         }
         target.activate()
-        waitForFrontmost(target, attempts: 20) { sendCommandV() }
+        let generation = sequenceGeneration
+        waitForFrontmost(target, attempts: 20) {
+            guard generation == sequenceGeneration else { return }
+            sendCommandV(into: target)
+        }
         #endif
     }
 
@@ -194,6 +200,7 @@ enum PasteService {
         #if MAS
         target.activate()
         #else
+        target.activate()
         if Settings.shared.pasteDirectly { AppController.shared.noteBlockedDirectPaste() }
         #endif
     }
@@ -221,7 +228,7 @@ enum PasteService {
         // instead of landing there.
         waitForFrontmost(app, attempts: 20) {
             guard generation == sequenceGeneration else { return }
-            sendCommandV()
+            sendCommandV(into: app)
             guard !rest.isEmpty else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + sequenceInterval) {
                 pasteNext(of: rest, into: app, monitor: monitor, generation: generation)
@@ -234,7 +241,10 @@ enum PasteService {
                                          then paste: @escaping @MainActor () -> Void) {
         guard attempts > 0, !app.isTerminated else { return }
         if NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { paste() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) {
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier else { return }
+                paste()
+            }
             return
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) {
@@ -242,7 +252,9 @@ enum PasteService {
         }
     }
 
-    private static func sendCommandV() {
+    private static func sendCommandV(into app: NSRunningApplication) {
+        guard !app.isTerminated, AXIsProcessTrusted(),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier else { return }
         let src = CGEventSource(stateID: .combinedSessionState)
         let v = CGKeyCode(kVK_ANSI_V)
         guard let down = CGEvent(keyboardEventSource: src, virtualKey: v, keyDown: true),

@@ -11,6 +11,7 @@ struct ClipCardView: View {
     @State private var preview: NSImage?
     @State private var previewFailed = false
     @State private var fileInfo: ClipPreviewProvider.FileInfo?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var store: ClipboardStore { ClipboardStore.shared }
     private var settings: Settings { Settings.shared }
     private var headerColor: Color { SourceColor.color(for: item.sourceBundleID) }
@@ -21,6 +22,7 @@ struct ClipCardView: View {
             body_
         }
         .frame(width: Theme.cardWidth)
+        .background(Theme.cardBody)
         .clipShape(RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous))
         .background {
             if selected {
@@ -38,10 +40,11 @@ struct ClipCardView: View {
                               lineWidth: selected ? 1.5 : 1)
         )
         .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
-        .scaleEffect(hovering && !selected ? 1.015 : 1.0)
+        .scaleEffect(!reduceMotion && hovering && !selected ? 1.015 : 1.0)
+        .offset(y:!reduceMotion && hovering ? -2 : 0)
         .zIndex(selected ? 1 : 0)
-        .animation(.spring(response: 0.32, dampingFraction: 0.72), value: selected)
-        .animation(.easeOut(duration: 0.14), value: hovering)
+        .animation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.85), value: selected)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: hovering)
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .modifier(ClipCardInteractions(
@@ -56,10 +59,10 @@ struct ClipCardView: View {
 
     private var header: some View {
         ZStack {
-            headerColor
+            Theme.cardBody
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(cardTypeLabel)
+                    Text(item.customTitle ?? cardTypeLabel)
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(Theme.headerText)
                     Text(item.createdAt.clipRelativeLong)
@@ -88,12 +91,12 @@ struct ClipCardView: View {
                 RoundedRectangle(cornerRadius: 15, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.14))
             )
-            .frame(width: 56, height: 56)
+            .frame(width: 34, height: 34)
             .overlay(
                 Image(nsImage: AppIconProvider.icon(forBundleID: item.sourceBundleID))
                     .resizable()
                     .interpolation(.high)
-                    .frame(width: 48, height: 48)
+                    .frame(width: 26, height: 26)
             )
     }
 

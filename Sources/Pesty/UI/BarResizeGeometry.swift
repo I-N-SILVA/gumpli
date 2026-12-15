@@ -25,7 +25,7 @@ enum BarResizeGeometry {
     ) -> CGFloat {
         let displayHeight = visibleFrame.height
         guard displayHeight.isFinite, displayHeight > 0 else { return 0 }
-        return min(CGFloat(normalizedPersistedHeight(requestedHeight)), displayHeight)
+        return min(CGFloat(normalizedPersistedHeight(requestedHeight)), max(0, displayHeight - 32))
     }
 
     /// Produces the complete bottom-docked panel frame for a target display.
@@ -34,9 +34,9 @@ enum BarResizeGeometry {
         in visibleFrame: CGRect
     ) -> CGRect {
         CGRect(
-            x: visibleFrame.minX,
-            y: visibleFrame.minY,
-            width: visibleFrame.width,
+            x: visibleFrame.midX - min(1100, max(0, visibleFrame.width - 40)) / 2,
+            y: visibleFrame.minY + 16,
+            width: min(1100, max(0, visibleFrame.width - 40)),
             height: effectiveHeight(for: requestedHeight, in: visibleFrame)
         )
     }
@@ -92,9 +92,9 @@ struct BarResizeSession: Equatable {
 
     func frame(atScreenY screenY: CGFloat) -> CGRect {
         CGRect(
-            x: visibleFrame.minX,
-            y: visibleFrame.minY,
-            width: visibleFrame.width,
+            x: visibleFrame.midX - min(1100, max(0, visibleFrame.width - 40)) / 2,
+            y: visibleFrame.minY + 16,
+            width: min(1100, max(0, visibleFrame.width - 40)),
             height: height(atScreenY: screenY)
         )
     }
@@ -110,9 +110,9 @@ struct BarResizeSession: Equatable {
 
     var cancelledFrame: CGRect {
         CGRect(
-            x: visibleFrame.minX,
-            y: visibleFrame.minY,
-            width: visibleFrame.width,
+            x: visibleFrame.midX - min(1100, max(0, visibleFrame.width - 40)) / 2,
+            y: visibleFrame.minY + 16,
+            width: min(1100, max(0, visibleFrame.width - 40)),
             height: initialPanelHeight
         )
     }

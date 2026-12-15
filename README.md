@@ -1,171 +1,95 @@
 <div align="center">
+<img src="iOS/Assets.xcassets/AppIcon.appiconset/Gumpli.png" width="112" alt="Gumpli gum character" />
 
-<img src="docs/assets/icon.png" width="128" alt="Pesty icon" />
+# Gumpli
+**Good stuff sticks.**
 
-# Pesty
-
-**A free, open-source clipboard manager for macOS - inspired by [Paste](https://pasteapp.io).**
-
-Your clipboard history as a beautiful, color-coded strip that slides up from the bottom of your screen.
-
-[![Download](https://img.shields.io/github/v/release/momenbasel/pesty?label=download&style=flat-square)](https://github.com/momenbasel/pesty/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
-![Platform](https://img.shields.io/badge/macOS-14%2B-black?style=flat-square&logo=apple)
-![Universal](https://img.shields.io/badge/Universal-Apple%20Silicon%20%2B%20Intel-orange?style=flat-square)
-
-[**Website**](https://www.moamenbasel.com/pesty/) · [Download](https://github.com/momenbasel/pesty/releases/latest) · [Homebrew](#install) · [Mac App Store](https://apps.apple.com/us/app/pesty-clipboard-manager/id6784511397)
-
-<a href="https://apps.apple.com/us/app/pesty-clipboard-manager/id6784511397"><img src="https://tools.applemediaservices.com/api/badges/download-on-the-mac-app-store/black/en-us?size=250x83" alt="Download Pesty on the Mac App Store" height="56" /></a>
-
-<sub>Pesty is **free and open source**. The one-time fee on the Mac App Store is optional - it only helps cover the yearly Apple Developer Program fee that keeps the app signed and notarized. You never have to pay it: get the exact same app for free via [Homebrew](#install) or [direct download](https://github.com/momenbasel/pesty/releases/latest).</sub>
-
-<img src="docs/assets/demo.gif" width="820" alt="Pesty clipboard manager demo - color-coded clipboard strip with keyboard navigation on macOS" />
-
-### ⭐ If Pesty saved you money, star the repo - it genuinely helps.
-
+A free, open-source clipboard library for Mac, iPhone, and iPad.
 </div>
 
-## What is Pesty?
+Gumpli is an independent fork of [Pesty](https://github.com/momenbasel/pesty), originally created by Moamen Basel. It preserves native Mac clipboard workflows while adding a shared transactional library, many-to-many Packs, an original bubblegum identity, and an iPhone/iPad companion.
 
-Pesty keeps a history of everything you copy and lets you get it back instantly. Hit a global hotkey, the strip slides up, you pick a clip with the arrow keys (or `⌘1`–`⌘9`), press `return`, and it pastes straight into whatever app you were in.
+**Development alpha.** There is no production App Store release or notarized public download yet. Personal iCloud sync needs your own Apple signing configuration; local builds work offline. Mobile source and its Xcode project are included. See [implementation status](docs/IMPLEMENTATION.md) for verification and release gates.
 
-It is a faithful, native reimplementation of the Paste experience - built in **Swift + SwiftUI**, with **zero third-party dependencies**, fully **signed and notarized** by Apple, and **free forever**.
+## Run on Mac
 
-## Features
+For the packaged local alpha, open `packaging/Gumpli-0.1.0-alpha.dmg`, drag Gumpli into Applications, eject the image and launch the installed app. Quit any older running copy before updating. [Install/build guide](docs/INSTALL.md).
 
-- **Slide-up strip** - full-width, translucent bar that springs up from the bottom of the active screen.
-- **Color-coded cards** - each clip has a header band tinted per source app (consistent per app), with the app icon, type label, when it was copied, a preview, and a footer showing character count and a quick-paste number.
-- **All content types** - plain text, rich text, links, images, files, and colors.
-- **Pinboards** - save clips you reuse into named, color-tagged collections that never expire.
-- **iCloud sync** - optionally keep your history and pinboards in sync across your Macs via iCloud Drive.
-- **Instant search** - start typing to filter your whole history.
-- **Quick type filters** - a row of one-click chips under the bar narrows the strip to text, rich text, links, images, files, or colors, and composes with search and pinboards (Finder-copied image files appear under File). `⌘⇧F` cycles them from the keyboard.
-- **Keyboard-first** - arrow keys to move, `return` to paste, `⌘1`–`⌘9` to quick-paste, `⌫` or `⌘⌫` to delete, `esc` to close.
-- **Paste directly** - drops the clip into the app you were using, no manual `⌘V` needed.
-- **Privacy-aware** - ignores clips marked concealed by password managers; history stored with `0600` permissions.
-- **English and Simplified Chinese** - follows the system language; pick one for Pesty alone in System Settings > General > Language & Region > Applications.
-- **Menu-bar app** - runs quietly as a menu-bar item, optional launch at login.
-- **Native & light** - a single universal `.app`, no Electron, no background web stack.
+Requires macOS 14+ and a Swift 6.1+ toolchain. Full Xcode is required for XCTest and iOS development.
 
-## Install
-
-### Homebrew (recommended)
-
-```bash
-brew install --cask momenbasel/pesty/pesty
+```sh
+swift run -j 4 Gumpli
+swift run -j 4 Gumpli --library
 ```
 
-### Direct download
+The app lives in the menu bar. Open the quick tray with Shift-Command-V, type to search, use arrow keys to select, and press Return to use a clip. Direct paste is opt-in and requires Accessibility; otherwise copy the item and press Command-V in your destination app. Current macOS versions may separately request clipboard access.
 
-1. Download `Pesty-x.y.z.dmg` from the [latest release](https://github.com/momenbasel/pesty/releases/latest).
-2. Open the DMG and drag **Pesty** to **Applications**.
-3. Launch Pesty. It lives in your menu bar.
-
-The build is signed with a Developer ID and notarized by Apple, so it opens without Gatekeeper warnings.
-
-## First run
-
-1. Press **`⌘⇧V`** (the default shortcut) to open the strip.
-2. Pick a clip and press `return`.
-   - **Direct-download / Homebrew build:** the first time you paste, macOS asks for **Accessibility** permission - grant it so Pesty can paste directly into other apps. You can change this anytime in **Settings → Permissions**.
-   - **Mac App Store build:** fully sandboxed and requests **no** permissions - the clip is copied and focus returns to your app, so just press **`⌘V`** to paste.
-
-## Keyboard shortcuts
-
-| Key | Action |
-| --- | --- |
-| `⌘⇧V` | Show / hide the strip (configurable) |
-| `⌘⇧S` (with strip open) | Open Settings |
-| `⌘⇧P` (with strip open) | Pause / resume clipboard monitoring |
-| `⌘⇧F` (with strip open) | Cycle the clip-type filter through the types present: All → … → All |
-| `←` `→` `↑` `↓` | Move selection |
-| `⇧←` `⇧→` (also `⇧`-click, `⌘`-click) | Extend the selection to several clips |
-| `return` | Paste the selection: text clips joined by line breaks, images and mixed selections one clip after another |
-| `⌘C` | Copy the selection |
-| `⌘1`–`⌘9` (configurable) | Quick-paste the Nth clip; add the plain-text modifier (default `⇧`) to paste unformatted |
-| `⌫` (search empty) or `⌘⌫` | Delete the selection |
-| type anything | Search |
-| `esc` | Clear selection, then search, then filter; close when none |
-
-## Build from source
-
-Requires macOS 14+ and Xcode 16+ (Swift 6).
-
-```bash
-git clone https://github.com/momenbasel/pesty.git
-cd pesty
-swift run            # run in place
-# or build a distributable .app:
-VERSION=1.0.0 BUILD=1 ./scripts/build_app.sh
-open packaging/Pesty.app
+```sh
+bash scripts/build_app.sh
+bash scripts/build_dmg.sh
+open packaging/Gumpli.app
 ```
 
-To produce a signed + notarized DMG (needs a Developer ID cert and an App Store Connect API key):
+The local app bundle is ad hoc signed; this is not notarization. For an isolated preview with sample data and capture disabled:
 
-```bash
-SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
-ASC_KEY="$HOME/.appstoreconnect/private_keys/AuthKey_XXXX.p8" \
-ASC_KEY_ID="XXXX" ASC_ISSUER="<issuer-uuid>" \
-./scripts/release_build.sh
+```sh
+swift run -j 4 Gumpli --demo --library
 ```
 
-## Project structure
+## iPhone and iPad
 
-```
-Sources/Pesty/
-  Main.swift            entry point
-  AppController.swift   app delegate, hotkey + menu-bar wiring, paste flow
-  Models/               ClipItem, ClipType, Pinboard
-  Store/                ClipboardStore (history, pinboards, persistence)
-  Monitor/              ClipboardMonitor (pasteboard polling), PasteService (⌘V injection)
-  Hotkey/               HotKeyCenter (Carbon global hotkey)
-  UI/                   BarView, ClipCardView, PinboardTabs, the sliding panel
-  Settings/             Settings store + preferences window + hotkey recorder
-  Util/                 icons, color hex, visual-effect view, launch-at-login
-scripts/                build, icon, sign + notarize
-packaging/              Info.plist, entitlements, generated artifacts
+Requires iOS/iPadOS 17+, full Xcode, and XcodeGen. The checked-in Xcode project is generated from `project.yml`.
+
+```sh
+brew install xcodegen
+xcodegen generate
+open Gumpli.xcodeproj
 ```
 
-## Pesty vs other Mac clipboard managers
+Choose the GumpliMobile scheme and an iPhone or iPad simulator. Configure your own registered identifiers and App Group for sharing on a physical device. [Signing and sync setup](docs/SIGNING.md).
 
-| | Pesty | Paste | Maccy |
-| --- | --- | --- | --- |
-| Price | **Free** (optional one-time fee on the Mac App Store) | Subscription | Free |
-| Open source | **Yes (MIT)** | No | Yes |
-| Color-coded strip UI | Yes | Yes | No (list) |
-| Pinboards | Yes | Yes | No |
-| Source-app color coding | Yes | Yes | No |
-| Native (no Electron) | Yes | Yes | Yes |
-| Signed & notarized | Yes | Yes | Yes |
+On mobile, save deliberately using **Import Clipboard** (Apple's paste control) or **Save to Gumpli** in a share sheet. The app does not capture everything copied while other apps run in the background. No custom keyboard is required or included.
 
-Pesty reimplements the parts of Paste people use every day - the slide-up strip, color-coded cards, pinboards, search, and keyboard-driven pasting - as a free, native, open-source app. If you love Paste, [buy it](https://pasteapp.io); it's excellent. Pesty is for people who want a free, hackable **Paste app alternative**, or a prettier alternative to **Maccy** with a strip UI and pinboards.
+## What works
 
-## FAQ
+- Native Mac tray, keyboard navigation, quick paste, rich content, previews, editing, conversions, and drag out inherited from Pesty.
+- A separate resizable library with indexed, paginated search and type, source, date, and device filters.
+- Packs with shared clip identities, colors, ordering, and membership removal. Delete Everywhere explicitly removes a clip from every Pack.
+- SQLite/GRDB storage, atomic mutations, durable sync outbox, replay-safe tombstones, and recoverable concurrent text edits.
+- Optional private CloudKit sync through the same shared implementation on all platforms, gated on signing configuration.
+- A native phone/tablet shell, explicit import, durable share-extension inbox, local browsing, copy, and sharing.
+- Additive Pesty import, portable Gumpli archive export/restore, and content-free diagnostic exports.
+- Pause capture, Ignore Next Copy, excluded apps, and additional ignored clipboard types. Protected concealed/transient types are always excluded.
 
-**Is Pesty free?** Yes - free and open source (MIT) on GitHub and via Homebrew. The Mac App Store build carries a small one-time fee, but that's optional: it only helps cover the yearly Apple Developer Program fee that keeps the app signed and notarized. It's the same app either way.
+Default History retention is 30 days; Forever has no hidden item cap. Pack content is protected. File references point at files on their original device; they do not imply that a file has transferred to another device.
 
-**Is Pesty a good clipboard manager for Mac?** It keeps a searchable history of everything you copy (text, links, images, files, colors) and pastes it back with a keystroke - with pinboards and a color-coded strip.
+## Verify
 
-**Does it keep my clipboard private?** Yes. Everything stays on your Mac - no servers, no analytics, no network calls - and password-manager clips are ignored.
+```sh
+swift build -j 4
+swift run -j 4 Gumpli --checks
+swift run --package-path Packages/GumpliCore -j 4 GumpliChecks
+swift run --package-path Packages/GumpliCore -j 4 GumpliChecks --benchmark
+# With full Xcode selected:
+swift test -j 4
+swift test --package-path Packages/GumpliCore -j 4
+xcodebuild -project Gumpli.xcodeproj -scheme GumpliMobile -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
 
-**What macOS does it need?** macOS 14 (Sonoma) or later, on Apple Silicon or Intel.
+The executable checks work with Command Line Tools and exercise real SQLite databases, imports, cross-process persistence, conflict reconciliation, and Mac adapter behavior. XCTest suites remain in place for full-Xcode CI.
 
-> **Keywords:** clipboard manager for Mac, macOS clipboard history, free Paste app alternative, open-source clipboard manager, Maccy alternative, copy-paste history, clipboard pinboards.
+## Privacy and portability
 
-🔗 **Website:** [www.moamenbasel.com/pesty](https://www.moamenbasel.com/pesty/)
+No application analytics SDK, Gumpli account, or developer-run clipboard server. Capture exclusions apply before local persistence. Sync is optional and uses Apple's private CloudKit database. Local storage uses restrictive permissions and iOS Data Protection; it is not a separately encrypted vault, and Gumpli does not claim custom end-to-end encryption.
 
-## Contributing
+Archives are JSON-based `.gumpli` files containing clips and embedded images, capped at 100 MB in this version. They are not password encrypted. Mobile imports are capped at 25 MB per provider and 20 providers per action. Imports leave the source unchanged, preserve distinct identities, report missing assets, and do not overwrite existing clips or resurrect tombstones.
 
-PRs welcome - see [CONTRIBUTING.md](CONTRIBUTING.md). Good first issues: large preview pane, drag-and-drop out of cards, strip resize handle, iOS/iPad companion, more content-type renderers.
+The database lives in `~/Library/Application Support/Gumpli` on direct Mac builds. Development preferences use `dev.gumpli.preferences`. `GUMPLI_DATA_DIR` overrides the data location for isolated development. Demo and executable checks use separate data and preference locations.
 
-## Also try
+## Roadmap and acknowledgements
 
-[JMacy](https://jmacy.xyz) - the best and fastest downloader for macOS. Multi-connection segmented downloads that saturate your line, plus browser capture and torrents.
+The free core includes personal sync. Custom keyboards, OCR, reusable Paste Queue, AI, team services, and extensions are deferred. The product name is provisional pending formal brand availability checks.
 
-## License
+[Testing guide](docs/TESTING.md) · [Onboarding journeys](docs/ONBOARDING.md) · [Reference research and suggestions](docs/INSPIRATION.md) · [Architecture](docs/ARCHITECTURE.md) · [Privacy](docs/PRIVACY.md) · [Release gates](docs/IMPLEMENTATION.md) · [Contributing](CONTRIBUTING.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-[MIT](LICENSE) © 2026 Moamen Basel.
-
-## Disclaimer
-
-Pesty is an independent project and is **not affiliated with, endorsed by, or connected to** Paste or its makers (Wonder Warp / FIPLAB). "Paste" is referenced only to describe the inspiration. All trademarks belong to their respective owners.
+MIT licensed. Original Pesty copyright and permission notice are preserved in [LICENSE](LICENSE). Mobile provider and pasteboard handling adapts selected MIT-licensed patterns from [alvst/pesty](https://github.com/alvst/pesty), not its entire application. GRDB is MIT licensed. Gumpli is independent of Paste and Pesty's maintainers.

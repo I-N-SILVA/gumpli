@@ -49,16 +49,13 @@ final class BarWindowController: NSWindowController, NSWindowDelegate {
     private static let showDuration: TimeInterval = 0.22
     private static let hideDuration: TimeInterval = 0.16
 
-    private static var contentBottomExtension: CGFloat {
-        if #available(macOS 26.0, *) { return Theme.cornerRadius }
-        return 0
-    }
+    private static var contentBottomExtension: CGFloat { 0 }
 
     init() {
         let panel = BarPanel(
             contentRect: NSRect(x: 0, y: 0, width: 800, height: 360),
             // Non-activating, so the panel can take key focus even when macOS
-            // refuses to activate Pesty. That happens while another app holds
+            // refuses to activate Gumpli. That happens while another app holds
             // Secure Event Input (Chrome does for a focused password field):
             // the panel never became key, and the post-show check hid it.
             styleMask: [.borderless, .nonactivatingPanel],
@@ -76,28 +73,7 @@ final class BarWindowController: NSWindowController, NSWindowDelegate {
         // nil, which is another way to never show the bar again.
         panel.isReleasedWhenClosed = false
         let content = NSHostingView(rootView: BarView(searchBridge: searchBridge))
-        if #available(macOS 26.0, *) {
-            let glassContent = NSView()
-            content.translatesAutoresizingMaskIntoConstraints = false
-            glassContent.addSubview(content)
-            NSLayoutConstraint.activate([
-                content.leadingAnchor.constraint(equalTo: glassContent.leadingAnchor),
-                content.trailingAnchor.constraint(equalTo: glassContent.trailingAnchor),
-                content.topAnchor.constraint(equalTo: glassContent.topAnchor),
-                content.bottomAnchor.constraint(equalTo: glassContent.bottomAnchor,
-                                                constant: -Theme.cornerRadius),
-            ])
-
-            let glass = NSGlassEffectView()
-            glass.contentView = glassContent
-            glass.cornerRadius = Theme.cornerRadius
-            glass.tintColor = NSColor.black.withAlphaComponent(0.12)
-            glass.style = .regular
-            panel.contentView = glass
-            panel.hasShadow = false
-        } else {
-            panel.contentView = content
-        }
+        panel.contentView = content
         super.init(window: panel)
         panel.delegate = self
     }
@@ -207,7 +183,7 @@ final class BarWindowController: NSWindowController, NSWindowDelegate {
             }
         }
         NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = Self.showDuration
+            ctx.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : Self.showDuration
             ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
             content.animator().frame = BarResizeGeometry.presentedContentFrame(
                 panelSize: onScreen.size,
@@ -235,7 +211,7 @@ final class BarWindowController: NSWindowController, NSWindowDelegate {
             }
         }
         NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = Self.hideDuration
+            ctx.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : Self.hideDuration
             ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
             content.animator().frame = down
         }, completionHandler: { DispatchQueue.main.async(execute: finish) })

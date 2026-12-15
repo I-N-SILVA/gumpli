@@ -1,15 +1,26 @@
 .DS_Store
 .build/
 .swiftpm/
+__pycache__/
 *.xcodeproj
+!Gumpli.xcodeproj/
+!Gumpli.xcodeproj/**
+Gumpli.xcodeproj/xcuserdata/
+Gumpli.xcodeproj/project.xcworkspace/xcuserdata/
 *.xcuserstate
 DerivedData/
 
 packaging/Pesty.app/
+packaging/Gumpli.app/
+packaging/Gumpli.iconset/
+Config/Signing.local.xcconfig
+Artifacts/
 packaging/*.dmg
 packaging/*.zip
 packaging/*.icns
 packaging/icon_1024.png
+packaging/Gumpli-iOS-1024.png
+packaging/Gumpli-installer@2x.png
 packaging/Pesty.iconset/
 
 *.log
