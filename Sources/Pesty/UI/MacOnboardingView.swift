@@ -14,6 +14,7 @@ struct MacOnboardingView:View {
     private var app:AppController { .shared }
     private var monitor:ClipboardMonitor {app.monitor}
     private var store:ClipboardStore {.shared}
+    private var captureActive:Bool {monitor.isRunning && !monitor.isPaused}
     private var savedCopy:Bool {
         guard let date=monitor.lastCapturedAt,date >= beganAt else{return false}
         return store.pendingWrites == 0 && store.persistenceError == nil
@@ -23,7 +24,7 @@ struct MacOnboardingView:View {
             canContinue:step != 1 || savedCopy,back:step > 0 ? {step -= 1} : nil,next:advance,
             skip:step == 1 ? {step=2} : nil) {
             if step == 0 {
-                OnboardingTip("History catches new copies",symbol:"clock",detail:monitor.isRunning ? "Capture is already active. You can pause it at any time from the library or menu bar." : "Text, links and images become easy to find again. Capture begins when you choose Start capturing.")
+                OnboardingTip("History catches new copies",symbol:"clock",detail:captureActive ? "Capture is already active. You can pause it at any time from the library or menu bar." : "Text, links and images become easy to find again. Capture begins when you choose Start capturing.")
                 OnboardingTip("Packs keep what matters",symbol:"square.stack.3d.up",detail:"Save reusable replies, addresses and ideas into collections. Samples are never added to your real library.")
                 Text("You can pause capture and exclude apps at any time. Clipboard contents stay local unless you enable personal sync.")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -71,5 +72,5 @@ struct MacOnboardingView:View {
     }
     private var title:String { ["Good stuff sticks.","Let's catch your first clip.","Ready when you are."][step] }
     private var detail:String { ["Find what you copied. Keep what matters.","One real copy, saved safely on this Mac.","Recover, organize and reuse with a few familiar actions."][step] }
-    private var primaryTitle:String {step == 0 ? (monitor.isRunning ? "Continue" : "Start capturing") : (step == 1 ? "Continue" : "Open my library")}
+    private var primaryTitle:String {step == 0 ? (captureActive ? "Continue" : "Start capturing") : (step == 1 ? "Continue" : "Open my library")}
 }
