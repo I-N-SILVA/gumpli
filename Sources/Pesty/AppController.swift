@@ -10,6 +10,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     let store = ClipboardStore.shared
     let monitor = ClipboardMonitor()
+    var isSamplePreview: Bool { CommandLine.arguments.contains("--demo") }
+    private var openingRealLibrary = false
     private let copyToast = CopyToastController()
 
     private var barController: BarWindowController?
@@ -145,6 +147,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// presentation state instead; a duplicate reopen event coalesces naturally
     /// because `isPresented` flips as soon as the first show begins.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if isSamplePreview { showLibrary(); return true }
         if !Settings.shared.showMenuBarIcon {
             Settings.shared.showMenuBarIcon = true
             setMenuBarIconVisible(true)
@@ -206,6 +209,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         updateStatusItemIcon(item)
         let menu = NSMenu()
+        if isSamplePreview {
+            menu.addItem(withTitle:"Sample Preview · Capture Off",action:nil,keyEquivalent:"")
+            menu.addItem(withTitle:"Use My Clipboard…",action:#selector(menuUseRealLibrary),keyEquivalent:"").target=self
+            menu.addItem(.separator())
+        }
         menu.addItem(withTitle: String(localized: "Open Gumpli   \(Settings.shared.hotkeyDisplay)"),
                      action: #selector(menuOpen), keyEquivalent: "").target = self
         menu.addItem(.separator())
@@ -289,6 +297,25 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         if libraryWindow == nil { libraryWindow=LibraryWindowController(repository:repository,sync:sync) }
         libraryWindow?.present()
+    }
+    @objc private func menuUseRealLibrary() { openRealLibrary() }
+
+    func openRealLibrary() {
+        guard isSamplePreview else { showLibrary(); return }
+        guard !openingRealLibrary else {return}
+        openingRealLibrary = true
+        // A new process is required because the preview has isolated data and
+        // preferences. Never copy sample clips into the user's real library.
+        do {
+            let process=Process();process.executableURL=Bundle.main.executableURL
+            process.arguments=["--after-preview-exit",String(ProcessInfo.processInfo.processIdentifier),"--library"]
+            try process.run()
+            NSApp.terminate(nil)
+        } catch {
+            openingRealLibrary = false
+            let alert=NSAlert();alert.messageText="Could not open your library"
+            alert.informativeText=error.localizedDescription;alert.runModal()
+        }
     }
     private func showWelcome() {
         let window=NSWindow(contentRect:NSRect(x:0,y:0,width:520,height:620),styleMask:[.titled,.closable],backing:.buffered,defer:false)

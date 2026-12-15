@@ -6,6 +6,7 @@ public struct LibraryBrowser: View {
     let onCopy: (ClipRecord,Bool)->Void
     @State private var draft: ClipDraft?
     @State private var deletingPack: PackRecord?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     public init(model:LibraryViewModel,onCopy:@escaping (ClipRecord,Bool)->Void) { self.model=model; self.onCopy=onCopy }
     public var body: some View {
         NavigationSplitView {
@@ -40,7 +41,10 @@ public struct LibraryBrowser: View {
         } content: {
             LibraryContent(model:model,onCopy:onCopy).navigationSplitViewColumnWidth(min:300,ideal:560)
         } detail: {
-            if let clip=model.selected { ClipDetail(clip:clip,model:model,onCopy:onCopy) }
+            if let clip=model.selected {
+                ClipDetail(clip:clip,model:model,onCopy:onCopy).id(clip.id)
+                    .transition(reduceMotion ? .identity : .opacity.combined(with:.offset(y:5)))
+            }
             else {
                 VStack(spacing:18) {
                     GumpliMascot(size:95)
@@ -50,6 +54,7 @@ public struct LibraryBrowser: View {
             }
         }
         .tint(GumpliBrand.action)
+        .animation(reduceMotion ? nil : GumpliMotion.settle,value:model.selected?.id)
         .sheet(item:$draft) { ClipDraftSheet(draft:$0,model:model) }
         .confirmationDialog("Delete this Pack?",isPresented:Binding(get:{deletingPack != nil},set:{if !$0 {deletingPack=nil}}),titleVisibility:.visible) {
             Button("Delete Pack",role:.destructive) {

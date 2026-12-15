@@ -67,7 +67,7 @@ import GumpliUI
     }
     func copy(_ clip:ClipRecord,plain:Bool,model:LibraryViewModel) {
         guard let repository else{return}
-        do {try MobileClipboardAdapter.copy(clip,plainText:plain,repository:repository);model.notice="Copied"}
+        do {try MobileClipboardAdapter.copy(clip,plainText:plain,repository:repository);model.showNotice("Copied")}
         catch {model.error=error.localizedDescription}
     }
 }

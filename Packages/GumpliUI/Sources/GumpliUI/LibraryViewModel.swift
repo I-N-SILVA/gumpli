@@ -13,7 +13,9 @@ public final class LibraryViewModel {
     public private(set) var devices: [LibraryFacet] = []
     public var selected: ClipRecord?
     public var error: String?
-    public var notice: String?
+    public var notice: String? { didSet { if notice != nil { feedbackSequence &+= 1 } } }
+    public private(set) var feedbackSequence = 0
+    public private(set) var successSequence = 0
     public private(set) var isSaving = false
     public private(set) var isLoading = false
     public private(set) var hasMore = false
@@ -23,6 +25,10 @@ public final class LibraryViewModel {
 
     public init(repository: LibraryRepository, sync: SyncCoordinator) {
         self.repository = repository; self.sync = sync
+    }
+    public func showNotice(_ message:String, success:Bool = true) {
+        notice = message
+        if success { successSequence &+= 1 }
     }
     public func refresh(append: Bool = false) async {
         refreshGeneration += 1; let generation = refreshGeneration
@@ -62,7 +68,7 @@ public final class LibraryViewModel {
     }
     public func createPack(name: String) async {
         let position = (packs.map(\.position).max() ?? -1) + 1
-        await perform { _ = try $0.savePack(.init(name:name,position:position)) }
+        if await perform({ _ = try $0.savePack(.init(name:name,position:position)) }) { showNotice("Pack created") }
     }
     public func createText(_ text: String) async {
         let packID = query.packID
@@ -73,10 +79,11 @@ public final class LibraryViewModel {
             query = .init(packID:packID)
             await refresh()
         }
+        if saved { showNotice("Clip saved") }
     }
     public func save(_ clip: ClipRecord, to pack: PackRecord) async {
         if await perform({ repo in _ = try repo.saveMembership(.init(packID:pack.id,clipID:clip.id,position: -Date().timeIntervalSince1970)) }) {
-            notice = "Saved to " + pack.name
+            showNotice("Saved to " + pack.name)
         }
     }
     public func rename(_ clip: ClipRecord, to title: String) async {
@@ -96,7 +103,7 @@ public final class LibraryViewModel {
     }
     public func export(to url: URL) async {
         await perform { repo in try LibraryArchive.export(from:repo,to:url) }
-        if error == nil { notice = "Library archive exported" }
+        if error == nil { showNotice("Library archive exported") }
     }
     public nonisolated static var deviceName: String {
         #if os(macOS)

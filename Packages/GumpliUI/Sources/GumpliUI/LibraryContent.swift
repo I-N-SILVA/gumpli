@@ -24,8 +24,9 @@ public struct LibraryContent: View {
                 }.padding().background(GumpliBrand.pink.opacity(0.12))
             }
             if let notice = model.notice {
-                HStack { Text(notice).font(.callout); Spacer(); Button("Dismiss") { model.notice = nil } }
-                    .padding(.horizontal).padding(.vertical,8).background(GumpliBrand.mint.opacity(0.22))
+                GumpliFeedbackBanner(message:notice) { model.notice = nil }
+                    .id(model.feedbackSequence)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with:.move(edge:.top)))
             }
             if model.clips.isEmpty, !model.isLoading {
                 emptyState
@@ -35,7 +36,7 @@ public struct LibraryContent: View {
                         ForEach(model.clips) { clip in
                             Button { model.selected = clip } label: {
                                 LibraryClipCard(clip:clip,repository:model.repository,selected:model.selected?.id == clip.id)
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(GumpliCardButtonStyle())
                             .accessibilityLabel("\(clip.title), \(clip.type.rawValue), \(clip.sourceAppName ?? "saved clip")")
                             .contextMenu { clipMenu(clip) }
                         }
@@ -51,6 +52,8 @@ public struct LibraryContent: View {
         .background(.background)
         .disabled(model.isSaving)
         .tint(GumpliBrand.action)
+        .animation(reduceMotion ? nil : GumpliMotion.response,value:model.feedbackSequence)
+        .animation(reduceMotion ? nil : GumpliMotion.settle,value:model.notice != nil)
         .task(id:model.query) {
             do { try await Task.sleep(for:.milliseconds(80)); try Task.checkCancellation(); await model.refresh() }
             catch { }
@@ -65,9 +68,9 @@ public struct LibraryContent: View {
     }
     private var header: some View {
         HStack(spacing:12) {
-            GumpliMascot(size:42)
+            GumpliMascot(size:42).modifier(GumpliStickReaction(trigger:model.successSequence))
             VStack(alignment:.leading,spacing:3) {
-                Text(title).font(.system(.title,design:.rounded,weight:.bold))
+                Text(title).font(.system(.title,design:.rounded,weight:.bold)).contentTransition(.opacity)
                 Text(model.query.packID == nil ? "Find the good stuff again." : "A collection for things you reuse.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
@@ -148,6 +151,7 @@ struct LibraryClipCard: View {
     let clip: ClipRecord
     let repository: LibraryRepository
     let selected: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         VStack(alignment:.leading,spacing:14) {
             HStack {
@@ -174,6 +178,7 @@ struct LibraryClipCard: View {
         .padding(18).frame(maxWidth:.infinity,minHeight:235,maxHeight:255,alignment:.topLeading)
         .background(.background,in:RoundedRectangle(cornerRadius:22))
         .overlay(RoundedRectangle(cornerRadius:22).strokeBorder(selected ? GumpliBrand.pink : Color.primary.opacity(0.10),lineWidth:selected ? 2.5 : 1))
+        .animation(reduceMotion ? nil : GumpliMotion.settle,value:selected)
         .shadow(color:GumpliBrand.plum.opacity(0.04),radius:10,y:4)
         .contentShape(RoundedRectangle(cornerRadius:22))
     }

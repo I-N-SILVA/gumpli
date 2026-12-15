@@ -23,6 +23,9 @@ final class ClipboardMonitor {
     var suppressUntilChangeCount: Int = -1
     private(set) var isPaused = false
     private(set) var ignoresNextCopy = false
+    private(set) var isRunning = false
+    private(set) var accessDenied = false
+    private(set) var lastCapturedAt: Date?
 
     private struct ReadSnapshot {var item:ClipItem;var imageData:Data?}
 
@@ -38,18 +41,23 @@ final class ClipboardMonitor {
         }
         RunLoop.main.add(t, forMode: .common)
         timer = t
+        isRunning = true
     }
 
-    func stop() { timer?.invalidate(); timer = nil }
+    func stop() { timer?.invalidate(); timer = nil; isRunning = false }
 
     func togglePause() { isPaused.toggle() }
     func ignoreNextCopy() {ignoresNextCopy=true}
 
     func poll() {
+        if #available(macOS 15.4, *) {
+            let denied = pasteboard.accessBehavior == .alwaysDeny
+            if accessDenied != denied {accessDenied = denied}
+        }
         let current = pasteboard.changeCount
         guard current != lastChangeCount else { return }
         guard !isPaused, store.repository != nil else {lastChangeCount=current;return}
-        if #available(macOS 15.4, *), pasteboard.accessBehavior == .alwaysDeny { return }
+        if accessDenied { return }
         if current == suppressUntilChangeCount {lastChangeCount=current;return}
         if ignoresNextCopy {lastChangeCount=current;ignoresNextCopy=false;return}
         let snapshot=makeItem()
@@ -64,6 +72,7 @@ final class ClipboardMonitor {
             snapshot.item.imageFileName=name
         }
         store.addCaptured(snapshot.item)
+        lastCapturedAt = Date()
     }
 
     private func makeItem() -> ReadSnapshot? {

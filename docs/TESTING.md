@@ -4,7 +4,9 @@ This is a development alpha. Start with disposable text and images. No Apple acc
 
 ## Open the Mac app
 
-The built app is `packaging/Gumpli.app`. Quit the isolated demo before opening the regular app; running two instances can conflict over the global shortcut. Other clipboard apps may use the same shortcut, so choose another in Settings if it is unavailable.
+The built app is `packaging/Gumpli.app`, or use `Open Gumpli.command`. Its capture status should say **Capturing on this Mac**. Other clipboard apps may use the same shortcut, so choose another in Settings if it is unavailable.
+
+If the window says **Gumpli Preview · Capture is off**, it contains isolated sample data. Click **Use My Clipboard** to open the real library. Copies made during sample mode were deliberately not recorded and cannot be recovered from that preview. Opening the app again while the preview is running now surfaces this explanation. Avoid running multiple instances at once.
 
 ```sh
 open packaging/Gumpli.app
@@ -25,6 +27,14 @@ open -n packaging/Gumpli.app --args --demo --library
 3. **Representations:** copy bold text, a screenshot and two files in Finder. Confirm type/preview, rich-text copy, plain-text copy and file references. A file reference is not a cross-device file transfer.
 4. **Privacy:** choose Ignore Next Copy, copy disposable text and confirm it is absent. Copy another test string and confirm capture resumed. Pause capture and repeat. Exclude TextEdit temporarily and confirm new TextEdit copies are skipped; remove the exclusion after the test.
 5. **Recovery:** quit and reopen Gumpli and confirm saved clips/Packs remain. Export a `.gumpli` archive. Restoring the same archive twice should not duplicate clips. Import Pesty only by choosing its library folder; the source is never modified.
+
+## Motion and capture-state checks
+
+- Hover and press a library card: it lifts and compresses slightly without moving neighbouring cards. Selection and detail changes should feel immediate.
+- Copy a clip or save into a Pack: feedback appears after completion, and the mascot gives one short elastic response. Repeated Copy actions should each acknowledge the action.
+- Enable macOS Reduce Motion: the card transforms, mascot response and detail movement should stop. No workflow should depend on an animation completing.
+- Pause using the library banner, copy test text, and confirm it is absent. Resume, copy a different string, and confirm it appears while the library stays open. The last-capture indicator should update.
+- In sample mode, confirm capture is explicitly off in the title, banner, tray footer and menu. Use My Clipboard should open an independent real library without importing the samples.
 
 Use only disposable clips when trying Clear History or Delete Everywhere. Pack removal and global deletion have different meanings. The tray's Undo restores supported deletions for five minutes; global deletion is explicit and does not promise recovery from every device.
 

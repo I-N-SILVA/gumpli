@@ -13,7 +13,7 @@ import GumpliUI
         let window = NSWindow(contentRect:NSRect(x:0,y:0,width:1150,height:740),
                               styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],
                               backing:.buffered,defer:false)
-        window.title = "Gumpli · Good stuff sticks."
+        window.title = AppController.shared.isSamplePreview ? "Gumpli Preview · Capture is off" : "Gumpli · Good stuff sticks."
         window.titlebarAppearsTransparent = true
         window.minSize = NSSize(width:760,height:500)
         window.isReleasedWhenClosed = false
@@ -33,12 +33,15 @@ import GumpliUI
 private struct MacLibraryRoot: View {
     @Bindable var model:LibraryViewModel
     var body: some View {
-        LibraryBrowser(model:model) { clip,plain in
-            let item=ClipItem(record:clip)
-            let previous=NSPasteboard.general.changeCount
-            let change=PasteService.copy(item,format:plain ? .plainText : .original)
-            AppController.shared.monitor.suppressUntilChangeCount=change
-            model.notice=change == previous ? "This clip is unavailable. Your clipboard was not changed." : "Copied"
+        VStack(spacing:0) {
+            MacCaptureStatus()
+            LibraryBrowser(model:model) { clip,plain in
+                let item=ClipItem(record:clip)
+                let previous=NSPasteboard.general.changeCount
+                let change=PasteService.copy(item,format:plain ? .plainText : .original)
+                AppController.shared.monitor.suppressUntilChangeCount=change
+                model.showNotice(change == previous ? "This clip is unavailable. Your clipboard was not changed." : "Copied",success:change != previous)
+            }
         }
         .toolbar {
             ToolbarItemGroup {

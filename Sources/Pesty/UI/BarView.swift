@@ -46,7 +46,12 @@ struct BarView: View {
                     Label(error,systemImage:"exclamationmark.triangle").lineLimit(1)
                     Button("Retry") { store.retrySaving() }
                 } else {
-                    Text(AppController.shared.monitor.ignoresNextCopy ? "The next copy will be skipped" : (store.pendingWrites > 0 ? "Saving…" : "On this device"))
+                    if AppController.shared.isSamplePreview {
+                        Label("Sample preview · Capture off",systemImage:"sparkles.rectangle.stack")
+                        Button("Use My Clipboard") {AppController.shared.openRealLibrary()}
+                    } else {
+                        Text(AppController.shared.monitor.isPaused ? "Capture paused" : (AppController.shared.monitor.ignoresNextCopy ? "The next copy will be skipped" : (store.pendingWrites > 0 ? "Saving…" : "Capturing on this Mac")))
+                    }
                     Spacer()
                     Text("Type to search · ↩ use clip · ⌘1–9 quick paste")
                 }

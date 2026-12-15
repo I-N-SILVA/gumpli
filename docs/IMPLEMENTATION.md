@@ -11,17 +11,20 @@ Gumpli is an implementation alpha, not a completed public launch. The product ro
 - Additive Pesty import, archive export/restore, private diagnostic exports and share inbox.
 - Native Mac tray and separate library, bubblegum palette and original vector mascot/icon, onboarding and disabled-by-default sound/direct paste.
 - Mac paste focus rechecks and shortcut registration recovery without reusing invalid Carbon references.
+- Explicit sample-preview status and an isolated relaunch into the real library; visible capture/pause/save/permission status in the library.
+- Short card hover/press feedback, detail transitions, completion banners and a one-shot mascot response, with reduced-motion alternatives.
 - iPhone/iPad shell, clipboard import control, native copy/share, settings, archive handling and share-extension source.
 - Generated Xcode project and CI covering core checks, Mac checks, XCTest and mobile/extension compilation.
 
-## Local verification, 14 December 2026
+## Local verification, 14–15 December 2026
 
 Host: Mac16,12; 10 CPU cores; 24 GiB RAM. These measurements are for this development host, not the planned M1/older-iPhone/iPad acceptance matrix.
 
 - Shared core builds using the installed Command Line Tools.
 - 22 core integration scenarios passed, including forced termination, FTS filters, multi-Pack identity, retention, deletion replay, concurrent edits, outbox acknowledgement, transactional rollback, rich representations, archive recovery, migration, corrupt database preservation, asset cleanup, metadata-first capture privacy, atomic creation in a Pack and bounded image previews.
 - A 50,000-text-clip fixture seeded in 34.99 seconds. First-page FTS search p95: 49.03 ms over 40 queries, debug build. This meets the search target on this host only.
-- 14 Mac adapter checks passed: identity, membership removal, global deletion, undo, mixed-content ordering, tray geometry, corruption handling, and real named-pasteboard capture of text, links, RTF, images and file lists. Privacy, pause, own-write suppression and Ignore Next Copy are covered without touching the user's general pasteboard.
+- 16 Mac adapter checks passed: identity, membership removal, global deletion, undo, mixed-content ordering, tray geometry, corruption handling, and real named-pasteboard capture of text, links, RTF, images and file lists. Privacy, pause, own-write suppression, Ignore Next Copy, capture-status lifecycle and the bounded preview-exit handoff are covered without touching the user's general pasteboard.
+- Investigated a missing-capture report: the running process used `--demo`, intentionally disabling monitoring. In normal mode, a synthetic TextEdit copy appeared in the open library without reopening it. The preview now explains its mode and offers Use My Clipboard; samples are never merged into real history.
 - The Mac executable and local ad hoc app bundle build successfully.
 - [Full-Xcode CI at 2e5f330](https://github.com/I-N-SILVA/gumpli/actions/runs/49208165508) passed 39 upstream Mac XCTest cases, one shared XCTest, two companion tests on an iPhone simulator, and iOS app/share-extension compilation. The local toolchain lacks XCTest and iOS SDKs.
 - A synthetic 12-megapixel image produced 512 px and 1600 px previews in 0.28 seconds combined on this host. Checks verify aspect ratio, decoded pixel bounds, unchanged originals, missing/corrupt assets, late-arrival retry and cache eviction within its configured budget. This is a focused regression fixture, not a full image-heavy library benchmark.

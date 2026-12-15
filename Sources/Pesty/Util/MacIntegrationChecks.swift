@@ -160,6 +160,30 @@ import GumpliCore
             pb.clearContents();pb.setString("capture resumes",forType:.string);monitor.poll();store.saveNow()
             return store.history.count==1 && store.history.first?.text=="capture resumes"
         }
+        check("Capture status follows lifecycle and updates only for captured content") {
+            let pb=board();defer{pb.releaseGlobally()}
+            let store=ClipboardStore(baseDirectory:root.appendingPathComponent("capture-status"))
+            let monitor=ClipboardMonitor(pasteboard:pb,store:store,sourceProvider:source)
+            guard !monitor.isRunning,monitor.lastCapturedAt == nil else{return false}
+            monitor.start();defer{monitor.stop()}
+            guard monitor.isRunning else{return false}
+            monitor.togglePause();pb.clearContents();pb.setString("Not captured",forType:.string);monitor.poll()
+            guard monitor.lastCapturedAt == nil else{return false}
+            monitor.togglePause();pb.clearContents();pb.setString("Captured",forType:.string);monitor.poll()
+            guard monitor.lastCapturedAt != nil else{return false}
+            monitor.stop()
+            return !monitor.isRunning && store.history.first?.text == "Captured"
+        }
+        check("Preview handoff waits for exit and bounds a cancelled quit") {
+            let child=Process();child.executableURL=URL(fileURLWithPath:"/bin/sleep");child.arguments=["0.15"]
+            try child.run()
+            guard PreviewHandoff.waitForExit(of:child.processIdentifier,timeout:2) else{return false}
+            child.waitUntilExit()
+            let slow=Process();slow.executableURL=URL(fileURLWithPath:"/bin/sleep");slow.arguments=["5"]
+            try slow.run();defer{if slow.isRunning {slow.terminate();slow.waitUntilExit()}}
+            return !PreviewHandoff.waitForExit(of:slow.processIdentifier,timeout:0.05)
+                && !PreviewHandoff.waitForExit(of:getpid(),timeout:0.05)
+        }
         print("\n\(passed) Mac checks passed; \(failures) failed.")
         if failures>0 {exit(1)}
     }
