@@ -19,15 +19,16 @@ Gumpli is an implementation alpha, not a completed public launch. The product ro
 Host: Mac16,12; 10 CPU cores; 24 GiB RAM. These measurements are for this development host, not the planned M1/older-iPhone/iPad acceptance matrix.
 
 - Shared core builds using the installed Command Line Tools.
-- 18 core integration scenarios passed, including forced termination, FTS filters, multi-Pack identity, retention, deletion replay, concurrent edits, outbox acknowledgement, transactional rollback, rich representations, archive recovery, migration, corrupt database preservation, asset cleanup and metadata-first capture privacy.
+- 22 core integration scenarios passed, including forced termination, FTS filters, multi-Pack identity, retention, deletion replay, concurrent edits, outbox acknowledgement, transactional rollback, rich representations, archive recovery, migration, corrupt database preservation, asset cleanup, metadata-first capture privacy, atomic creation in a Pack and bounded image previews.
 - A 50,000-text-clip fixture seeded in 34.99 seconds. First-page FTS search p95: 49.03 ms over 40 queries, debug build. This meets the search target on this host only.
 - 14 Mac adapter checks passed: identity, membership removal, global deletion, undo, mixed-content ordering, tray geometry, corruption handling, and real named-pasteboard capture of text, links, RTF, images and file lists. Privacy, pause, own-write suppression and Ignore Next Copy are covered without touching the user's general pasteboard.
 - The Mac executable and local ad hoc app bundle build successfully.
-- [Initial full-Xcode CI](https://github.com/I-N-SILVA/gumpli/actions/runs/49157734434) passed 39 upstream Mac XCTest cases, one shared XCTest, and iOS app/share-extension compilation. The local toolchain lacks XCTest and iOS SDKs. A simulator companion-test step is included in the current CI; its result is recorded after execution.
+- [Full-Xcode CI at 2e5f330](https://github.com/I-N-SILVA/gumpli/actions/runs/49208165508) passed 39 upstream Mac XCTest cases, one shared XCTest, two companion tests on an iPhone simulator, and iOS app/share-extension compilation. The local toolchain lacks XCTest and iOS SDKs.
+- A synthetic 12-megapixel image produced 512 px and 1600 px previews in 0.28 seconds combined on this host. Checks verify aspect ratio, decoded pixel bounds, unchanged originals, missing/corrupt assets, late-arrival retry and cache eviction within its configured budget. This is a focused regression fixture, not a full image-heavy library benchmark.
 
 ## Remaining launch gates
 
-- Full-Xcode CI green for Mac, shared packages, mobile and extension; physical-device test matrix.
+- Physical-device test matrix; keep full-Xcode CI green for Mac, shared packages, mobile and extension.
 - Verify production and Developer ID CloudKit entitlements with the owner's Apple team.
 - Verify offline reconnect, account switching, quota errors, interrupted assets and concurrent edits against real CloudKit, not just the local reconciliation model.
 - Measure tray warm-invocation p95 and eligible-copy capture p95 on named baseline hardware.

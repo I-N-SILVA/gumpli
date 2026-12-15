@@ -19,6 +19,7 @@ Gumpli remains MIT. No Clipbara source or assets are copied. The new controls an
 | Regression tests around paste sequencing | Preserve the existing mixed-content tests and recheck focus/generation before synthetic paste. No destination-success claim without evidence. |
 | Original improvement identified during review | Reject a capture if the pasteboard changes while it is read. Image bytes are written only after the generation is stable, preventing mixed captures and premature private image persistence. |
 | Clear destructive actions | Clear History asks first; Pack membership removal and Delete Everywhere remain distinct operations. |
+| Screenshot-heavy libraries | Shared library previews decode bounded frames off the main thread, use a capped cache and preserve original bytes. A 12 MP fixture checks pixel limits, eviction and late-asset retry. |
 
 ## Suggested priorities after the alpha
 
@@ -27,6 +28,6 @@ Gumpli remains MIT. No Clipbara source or assets are copied. The new controls an
 3. **Preview useful transformations.** Show the result before stripping formatting, cleaning a tracking URL, or combining text. Keep the original and make transformations explicit.
 4. **Private clips that stay on one device.** Enforce the rule at clip identity, including every Pack membership, so saving the same clip into another Pack cannot accidentally enable upload. This needs a migration and real sync tests before release.
 5. **A small library health view.** Explain capture state, permissions, pending saves, sync delay, missing assets and recovery in one place. Prefer specific recovery actions over technical error dumps.
-6. **An image-heavy performance suite.** Add thumbnail memory budgets and benchmarks for screenshot-heavy libraries, not just text search. Keep previews bounded and decoded off the main thread.
+6. **Expand the image-heavy performance suite.** Bounded previews and cache budgets are implemented. Next measure scrolling, memory pressure, varied image formats and thousands of screenshots on the supported device matrix.
 
 The custom keyboard, OCR, reusable Paste Queue, AI and teams remain deferred. The first test build should establish whether people trust capture, finding, saving and pasting before expanding that surface area.

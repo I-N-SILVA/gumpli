@@ -27,10 +27,10 @@ public struct LibraryBrowser: View {
                             .contextMenu { packMenu(pack) }
                             .listRowBackground(model.query.packID == pack.id ? GumpliBrand.pink.opacity(0.15) : Color.clear)
                         }
-                        Button { draft = .init(kind:.newPack,title:"New Pack",value:"") } label: { Label("New Pack",systemImage:"plus") }
-                            .buttonStyle(.borderless).foregroundStyle(.secondary)
                     }
                 }.listStyle(.sidebar)
+                Button { draft = .init(kind:.newPack,title:"New Pack",value:"") } label: { Label("New Pack",systemImage:"plus") }
+                    .buttonStyle(.borderless).padding(.horizontal,20).padding(.vertical,10)
                 VStack(alignment:.leading,spacing:6) {
                     Label(model.sync.isEnabled ? "Personal iCloud" : "On this device",systemImage:model.sync.isEnabled ? "icloud" : "internaldrive")
                         .font(.caption.weight(.semibold))

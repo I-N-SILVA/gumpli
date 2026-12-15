@@ -106,8 +106,20 @@ public final class LibraryRepository: @unchecked Sendable {
     }
 
     @discardableResult
-    public func saveClip(_ clip: ClipRecord) throws -> SyncEnvelope {
-        try database.write { try save(clip, kind: .clip, id: clip.id.uuidString, in: $0) }
+    public func saveClip(_ clip: ClipRecord, inPack packID: UUID? = nil) throws -> SyncEnvelope {
+        try database.write { db in
+            if let packID {
+                guard let pack = try readEnvelope(Self.name(.pack, packID.uuidString), in: db), !pack.deleted else {
+                    throw LibraryFailure.deletedItem
+                }
+            }
+            let envelope = try save(clip, kind: .clip, id: clip.id.uuidString, in: db)
+            if let packID {
+                let membership = PackMembership(packID: packID, clipID: clip.id, position: -clip.createdAt.timeIntervalSince1970)
+                _ = try save(membership, kind: .membership, id: membership.id, in: db)
+            }
+            return envelope
+        }
     }
     @discardableResult
     public func savePack(_ pack: PackRecord) throws -> SyncEnvelope {

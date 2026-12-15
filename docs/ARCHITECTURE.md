@@ -8,10 +8,12 @@ The Mac adapter preserves Pesty's navigation and format behavior. `MacLibraryWri
 
 - Clip records have stable UUIDs and retain plain, rich, HTML, image, color, source, date, and device metadata.
 - Packs and memberships are separate entities. Membership positions provide ordering. Removing a Pack preserves its clips; a clip can appear in several Packs.
+- Creating text while viewing a Pack commits the new clip and its membership in the same transaction. A missing or deleted destination leaves no orphan clip.
 - SQLite transactions include searchable metadata and outbox changes. FULL synchronous WAL writes define the durable-save acknowledgement boundary.
 - FTS rowids match entity rowids, so updating one clip does not scan the index. Search uses escaped token-prefix queries, filters, stable ordering, and bounded pages. Nonempty search includes saved clips outside History.
 - Images use an asset store with filename validation and atomic file writes. New asset writes precede record commits; failures may leave harmless orphan files, never a committed record created before its bytes were written.
 - Garbage collection records when an unreferenced asset is first noticed and waits five minutes before deletion. Live records and pending shares protect their assets. File removal is not a promise of forensic secure erasure.
+- Shared library previews use ImageIO on a serial background actor, decoding directly from file into bounded 512 px grid and 1600 px detail frames. The decoded-image cache evicts by recency within 24 MiB; displayed frames consume additional memory. Original assets remain unchanged. Missing previews offer a retry in the detail view.
 
 ## Reconciliation
 

@@ -9,26 +9,30 @@ import UIKit
 struct ClipAssetImage: View {
     let clip: ClipRecord
     let repository: LibraryRepository
-    @State private var bytes: Data?
+    var maxPixelSize = 512
+    var allowsRetry = false
+    @State private var image: CGImage?
     @State private var unavailable = false
+    @State private var retry = 0
     var body: some View {
         Group {
-            if let bytes {
-                #if os(macOS)
-                if let image = NSImage(data:bytes) { Image(nsImage:image).resizable().scaledToFit() }
-                #else
-                if let image = UIImage(data:bytes) { Image(uiImage:image).resizable().scaledToFit() }
-                #endif
+            if let image {
+                Image(decorative:image,scale:1).resizable().scaledToFit()
             } else if unavailable {
-                Label("Image unavailable",systemImage:"photo.badge.exclamationmark").font(.caption).foregroundStyle(.secondary)
+                VStack(spacing:8) {
+                    Label("Image unavailable",systemImage:"photo.badge.exclamationmark").font(.caption).foregroundStyle(.secondary)
+                    if allowsRetry { Button("Retry preview") { retry += 1 }.font(.caption) }
+                }
             } else { ProgressView().controlSize(.small) }
-        }.task(id:clip.imageFileName) {
+        }.task(id:"\(clip.imageFileName ?? "")|\(maxPixelSize)|\(retry)") {
             let name = clip.imageFileName, assets = repository.assets
+            image = nil; unavailable = false
             do {
                 guard let name else { unavailable = true; return }
-                let result = try await Task.detached { try assets.data(for:name) }.value
-                guard !Task.isCancelled else { return }; bytes = result
-            } catch { unavailable = true }
+                let result = try await ImagePreviewCache.shared.image(named:name,assets:assets,maxPixelSize:maxPixelSize)
+                guard !Task.isCancelled else { return }; image = result
+            } catch is CancellationError { }
+            catch { if !Task.isCancelled { unavailable = true } }
         }
     }
 }
@@ -56,7 +60,7 @@ public struct ClipDetail: View {
                     if clip.text != nil { Button("Plain text") { onCopy(clip,true) }.buttonStyle(.bordered) }
                     shareAction
                 }
-                if clip.type == .image { ClipAssetImage(clip:clip,repository:model.repository).frame(maxHeight:400) }
+                if clip.type == .image { ClipAssetImage(clip:clip,repository:model.repository,maxPixelSize:1600,allowsRetry:true).frame(maxHeight:400) }
                 if clip.type == .file {
                     Label("File reference",systemImage:"externaldrive")
                     Text("This is a reference to a file on \(clip.deviceName.isEmpty ? "the original device" : clip.deviceName). A reference does not transfer the file itself.").font(.callout).foregroundStyle(.secondary)

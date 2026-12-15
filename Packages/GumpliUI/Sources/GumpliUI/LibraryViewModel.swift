@@ -65,7 +65,14 @@ public final class LibraryViewModel {
         await perform { _ = try $0.savePack(.init(name:name,position:position)) }
     }
     public func createText(_ text: String) async {
-        await perform { repo in _ = try repo.saveClip(.init(type:.text,text:text,sourceAppName:"Gumpli",deviceID:repo.deviceID,deviceName:Self.deviceName)) }
+        let packID = query.packID
+        let saved = await perform { repo in
+            _ = try repo.saveClip(.init(type:.text,text:text,sourceAppName:"Gumpli",deviceID:repo.deviceID,deviceName:Self.deviceName), inPack: packID)
+        }
+        if saved, query != LibraryQuery(packID:packID) {
+            query = .init(packID:packID)
+            await refresh()
+        }
     }
     public func save(_ clip: ClipRecord, to pack: PackRecord) async {
         if await perform({ repo in _ = try repo.saveMembership(.init(packID:pack.id,clipID:clip.id,position: -Date().timeIntervalSince1970)) }) {

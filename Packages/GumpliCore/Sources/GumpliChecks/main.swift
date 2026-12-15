@@ -1,6 +1,8 @@
 import Foundation
 import GumpliCore
 import Darwin
+import CoreGraphics
+import ImageIO
 
 // Executable integration checks also run with Command Line Tools, which do not
 // ship XCTest. Full-Xcode CI runs the XCTest suite separately.
@@ -22,6 +24,10 @@ import Darwin
         }
         func run(_ label: String, _ body: () throws -> Void) {
             do { try body(); passed += 1; print("PASS  " + label) }
+            catch { failed += 1; print("FAIL  " + label + ": " + error.localizedDescription) }
+        }
+        func runAsync(_ label: String, _ body: () async throws -> Void) async {
+            do { try await body(); passed += 1; print("PASS  " + label) }
             catch { failed += 1; print("FAIL  " + label + ": " + error.localizedDescription) }
         }
 
@@ -210,6 +216,68 @@ import Darwin
             try expect(!CapturePolicy.allows(types:["dev.gumpli.private"],sourceIDs:[],excludedApps:[],ignoredTypes:["dev.gumpli.private"],ignoreGenerated:false),"Custom exclusion was ignored")
             try expect(!CapturePolicy.allows(types:[],sourceIDs:["private.app"],excludedApps:["private.app"],ignoredTypes:[],ignoreGenerated:false),"Source-app exclusion was ignored")
             try expect(CapturePolicy.allows(types:["public.utf8-plain-text"],sourceIDs:["safe.app"],excludedApps:[],ignoredTypes:[],ignoreGenerated:true),"Ordinary text was blocked")
+        }
+        run("Creating in a Pack commits the clip and membership together") {
+            let repo = try repository("create-in-pack"), pack = PackRecord(name:"New clips")
+            try repo.savePack(pack)
+            let clip = ClipRecord(type:.text,text:"Created here")
+            try repo.saveClip(clip,inPack:pack.id)
+            let reopened = try repository("create-in-pack")
+            try expect(reopened.search(.init(packID:pack.id)).first?.id == clip.id,"Clip was not saved in its destination")
+            let orphan = ClipRecord(type:.text,text:"Must not survive")
+            do { try repo.saveClip(orphan,inPack:UUID()); throw CheckFailure(message:"Missing Pack was accepted") }
+            catch LibraryFailure.deletedItem { }
+            try expect(repo.snapshot().clips.count == 1,"Failed creation left an orphan clip")
+            try repo.deletePack(pack.id)
+            do { try repo.saveClip(orphan,inPack:pack.id); throw CheckFailure(message:"Deleted Pack was accepted") }
+            catch LibraryFailure.deletedItem { }
+            try expect(repo.snapshot().clips.count == 1,"Deleted destination left an orphan clip")
+        }
+        let previewURL = root.appendingPathComponent("large-preview.jpg")
+        run("A 12-megapixel image decodes bounded previews without changing the original") {
+            guard let context = CGContext(data:nil,width:4000,height:3000,bitsPerComponent:8,bytesPerRow:0,
+                                          space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue),
+                  let destination = CGImageDestinationCreateWithURL(previewURL as CFURL,"public.jpeg" as CFString,1,nil) else {
+                throw CheckFailure(message:"Fixture could not be created")
+            }
+            context.setFillColor(CGColor(red:0.95,green:0.3,blue:0.6,alpha:1))
+            context.fill(CGRect(x:0,y:0,width:4000,height:3000))
+            guard let fixture = context.makeImage() else {throw CheckFailure(message:"Fixture has no pixels")}
+            CGImageDestinationAddImage(destination,fixture,nil)
+            try expect(CGImageDestinationFinalize(destination),"Fixture could not be written")
+            let original = try Data(contentsOf:previewURL)
+            let start = Date()
+            for bound in [512,1600] {
+                let image = try ImagePreviewDecoder.decode(at:previewURL,maxPixelSize:bound)
+                try expect(image.width <= bound && image.height <= bound,"Preview exceeded its pixel budget")
+                try expect(abs(Double(image.width)/Double(image.height) - 4.0/3.0) < 0.01,"Aspect ratio changed")
+                try expect(image.bytesPerRow * image.height <= bound * bound * 4,"Decoded pixels exceeded their memory budget")
+            }
+            try expect(Data(contentsOf:previewURL) == original,"Preview changed the source asset")
+            print(String(format:"      12 MP → 512/1600 px previews in %.2f s",Date().timeIntervalSince(start)))
+        }
+        run("Missing and corrupt image previews fail visibly") {
+            for url in [root.appendingPathComponent("missing.jpg"),root.appendingPathComponent("broken.jpg")] {
+                if url.lastPathComponent == "broken.jpg" {try Data([1,2,3]).write(to:url)}
+                do { _ = try ImagePreviewDecoder.decode(at:url,maxPixelSize:512); throw CheckFailure(message:"Invalid image was accepted") }
+                catch LibraryFailure.unavailable { }
+            }
+        }
+        await runAsync("Decoded image cache evicts within its byte budget and retries late assets") {
+            let repo = try repository("preview-cache"), cache = ImagePreviewCache(byteLimit:512*1024)
+            let data = try Data(contentsOf:previewURL), name = try repo.assets.put(data,extension:"jpg")
+            for bound in [512,400,320,256,512] {
+                let image = try await cache.image(named:name,assets:repo.assets,maxPixelSize:bound)
+                try expect(image.width <= bound,"Cache returned the wrong preview size")
+                let bytes = await cache.cachedByteCount
+                try expect(bytes <= 512*1024,"Cache exceeded its decoded-byte limit")
+            }
+            do { _ = try await cache.image(named:"arriving.jpg",assets:repo.assets,maxPixelSize:512); throw CheckFailure(message:"Missing asset appeared loaded") }
+            catch is CheckFailure {throw CheckFailure(message:"Missing asset appeared loaded")}
+            catch { }
+            try repo.assets.write(data,named:"arriving.jpg")
+            let arrived = try await cache.image(named:"arriving.jpg",assets:repo.assets,maxPixelSize:512)
+            try expect(arrived.width == 512,"A failed preview could not retry when the asset arrived")
         }
 
         if CommandLine.arguments.contains("--benchmark") {

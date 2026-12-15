@@ -21,7 +21,7 @@ open -n packaging/Gumpli.app --args --demo --library
 ## Five-minute checklist
 
 1. **Capture and recall:** copy `Gumpli test — first`, then `Gumpli test — second` in TextEdit. Open the tray and find both. Search `first`, select it and press Return. Return to TextEdit and press Command-V; the first text should paste.
-2. **Packs:** create a Pack named Test, save the first clip, and save the same clip into a second Pack. Rename it and confirm both show the same title. Remove one membership; the other must remain.
+2. **Packs:** create a Pack named Test, save the first clip, and save the same clip into a second Pack. Rename it and confirm both show the same title. Remove one membership; the other must remain. Create a new text clip while viewing Test; it should appear there immediately, including after restarting.
 3. **Representations:** copy bold text, a screenshot and two files in Finder. Confirm type/preview, rich-text copy, plain-text copy and file references. A file reference is not a cross-device file transfer.
 4. **Privacy:** choose Ignore Next Copy, copy disposable text and confirm it is absent. Copy another test string and confirm capture resumed. Pause capture and repeat. Exclude TextEdit temporarily and confirm new TextEdit copies are skipped; remove the exclusion after the test.
 5. **Recovery:** quit and reopen Gumpli and confirm saved clips/Packs remain. Export a `.gumpli` archive. Restoring the same archive twice should not duplicate clips. Import Pesty only by choosing its library folder; the source is never modified.

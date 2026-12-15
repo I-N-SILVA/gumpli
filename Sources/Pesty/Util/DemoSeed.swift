@@ -38,6 +38,13 @@ extension ClipboardStore {
                      createdAt: now.addingTimeInterval(-9000))
         ]
         for item in demo.reversed() { addCaptured(item) }
+        if let tiff = NSApp.applicationIconImage?.tiffRepresentation,
+           let bitmap = NSBitmapImageRep(data:tiff),
+           let png = bitmap.representation(using:.png,properties:[:]),
+           let name = storeImageData(png) {
+            addCaptured(ClipItem(type:.image,text:"Gumpli sample image",imageFileName:name,
+                                 sourceAppName:"Gumpli",createdAt:now.addingTimeInterval(-30)))
+        }
         let everyday=addPinboard(name:"Everyday",colorHex:"#AFE6CA")
         let ideas=addPinboard(name:"Good ideas",colorHex:"#CCBAF5")
         if let clip=history.first {saveToPinboard(clip,boardID:everyday.id)}
