@@ -4,6 +4,8 @@ This is a development alpha. Start with disposable text and images. No Apple acc
 
 ## Open the Mac app
 
+For the installer, follow INSTALL.md: quit the old copy, open the DMG, drag into Applications, eject the image and launch the installed app. Reopen Getting Started from the question-mark button to try the new guide without resetting content.
+
 The built app is `packaging/Gumpli.app`, or use `Open Gumpli.command`. Its capture status should say **Capturing on this Mac**. Other clipboard apps may use the same shortcut, so choose another in Settings if it is unavailable.
 
 If the window says **Gumpli Preview · Capture is off**, it contains isolated sample data. Click **Use My Clipboard** to open the real library. Copies made during sample mode were deliberately not recorded and cannot be recovered from that preview. Opening the app again while the preview is running now surfaces this explanation. Avoid running multiple instances at once.

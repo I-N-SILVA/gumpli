@@ -36,6 +36,8 @@ final class ClipboardMonitor {
 
     func start() {
         timer?.invalidate()
+        // Starting capture does not import copies made while it was inactive.
+        lastChangeCount = pasteboard.changeCount
         let t = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }

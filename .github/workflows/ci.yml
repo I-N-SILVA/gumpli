@@ -14,6 +14,7 @@ jobs:
   build:
     name: Build (Swift 6, macOS)
     runs-on: macos-15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -38,6 +39,11 @@ jobs:
 
       - name: Build app bundle
         run: VERSION=0.0.0 BUILD=1 bash scripts/build_app.sh
+
+      - name: Build and verify drag-install image
+        run: |
+          bash scripts/build_dmg.sh
+          .build/dmg-tools/bin/python scripts/verify_dmg.py packaging/Gumpli-0.0.0-alpha.dmg
 
       - name: Install XcodeGen
         run: command -v xcodegen || brew install xcodegen

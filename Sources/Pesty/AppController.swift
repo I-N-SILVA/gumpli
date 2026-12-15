@@ -55,7 +55,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self, selector: #selector(screenParametersChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
-        if !CommandLine.arguments.contains("--demo") { monitor.start() }
+        if !isSamplePreview && Settings.shared.onboarded { monitor.start() }
         if !CommandLine.arguments.contains("--demo") {
             runMaintenance()
             maintenanceTimer=Timer.scheduledTimer(withTimeInterval:300,repeats:true) { [weak self] _ in
@@ -84,7 +84,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return
         }
 
-        if !Settings.shared.onboarded {
+        if !Settings.shared.onboarded || CommandLine.arguments.contains("--onboarding") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
                 self?.showWelcome()
             }
@@ -168,6 +168,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         appMenu.addItem(withTitle: String(localized: "About Gumpli"), action: #selector(menuAbout), keyEquivalent: "").target = self
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Open Library", action: #selector(menuLibrary), keyEquivalent: "l").target = self
+        appMenu.addItem(withTitle:"Getting Started…",action:#selector(menuGettingStarted),keyEquivalent:"").target=self
         appMenu.addItem(withTitle: String(localized: "Settings…"), action: #selector(menuSettings), keyEquivalent: ",").target = self
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: String(localized: "Hide Gumpli"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
@@ -317,11 +318,20 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             alert.informativeText=error.localizedDescription;alert.runModal()
         }
     }
+    @objc private func menuGettingStarted() {showGettingStarted()}
+    func showGettingStarted() {
+        guard !isSamplePreview else {showLibrary();return}
+        if welcomeWindow?.isVisible != true {Settings.shared.onboardingStep=0}
+        showWelcome()
+    }
     private func showWelcome() {
-        let window=NSWindow(contentRect:NSRect(x:0,y:0,width:520,height:620),styleMask:[.titled,.closable],backing:.buffered,defer:false)
+        if let window=welcomeWindow,window.isVisible {NSApp.activate(ignoringOtherApps:true);window.makeKeyAndOrderFront(nil);return}
+        let window=NSWindow(contentRect:NSRect(x:0,y:0,width:560,height:680),styleMask:[.titled,.closable,.resizable],backing:.buffered,defer:false)
+        window.minSize=NSSize(width:500,height:540)
         window.title="Welcome to Gumpli";window.isReleasedWhenClosed=false
-        window.contentView=NSHostingView(rootView:GumpliWelcome { [weak self] in
-            Settings.shared.onboarded=true;self?.welcomeWindow?.close();self?.showLibrary()
+        window.contentView=NSHostingView(rootView:MacOnboardingView { [weak self] in
+            Settings.shared.onboarded=true;Settings.shared.onboardingStep=0
+            self?.welcomeWindow?.close();self?.showLibrary()
         })
         welcomeWindow=window;window.center();NSApp.activate(ignoringOtherApps:true);window.makeKeyAndOrderFront(nil)
     }

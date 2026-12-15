@@ -17,7 +17,7 @@ struct MacCaptureStatus: View {
                     Text("These clips are examples. Open your real library to capture what you copy.").foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Use My Clipboard") { app.openRealLibrary() }.buttonStyle(.borderedProminent).tint(GumpliBrand.action)
+                Button("Use My Clipboard") { app.openRealLibrary() }.buttonStyle(GumpliPrimaryButtonStyle())
             } else {
                 Text(status).fontWeight(.medium)
                 if let date=monitor.lastCapturedAt, !monitor.isPaused, !monitor.accessDenied, store.persistenceError == nil {
@@ -30,6 +30,8 @@ struct MacCaptureStatus: View {
                     Button("Retry Saving") { store.retrySaving() }
                 } else if monitor.accessDenied {
                     Button("Open System Settings") { NSWorkspace.shared.open(URL(fileURLWithPath:"/System/Applications/System Settings.app")) }
+                } else if !monitor.isRunning {
+                    Button("Start Capture") {AppController.shared.showGettingStarted()}
                 } else {
                     Button("Pause") { app.toggleGumpliPause() }.buttonStyle(.borderless)
                 }

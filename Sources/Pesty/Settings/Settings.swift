@@ -194,6 +194,11 @@ final class Settings {
     @ObservationIgnored private let d = UserDefaults(suiteName: CommandLine.arguments.contains("--checks") ? "dev.gumpli.checks.\(ProcessInfo.processInfo.processIdentifier)" : (CommandLine.arguments.contains("--demo") ? "dev.gumpli.demo" : "dev.gumpli.preferences"))!
     @ObservationIgnored private var isLoaded = false
 
+    var onboardingStep:Int {
+        get {min(2,max(0,d.integer(forKey:"onboardingStep")))}
+        set {d.set(min(2,max(0,newValue)),forKey:"onboardingStep")}
+    }
+
     enum Keys {
         static let ignoredPasteboardTypes="ignoredPasteboardTypes"
         static let compactTray = "compactTray"

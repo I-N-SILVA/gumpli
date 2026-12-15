@@ -7,6 +7,7 @@ public struct LibraryContent: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var draft: ClipDraft?
     @State private var toDelete: ClipRecord?
+    @FocusState private var searchFocused:Bool
     public init(model: LibraryViewModel, onCopy: @escaping (ClipRecord, Bool) -> Void) {
         self.model = model; self.onCopy = onCopy
     }
@@ -84,9 +85,12 @@ public struct LibraryContent: View {
             HStack {
                 Image(systemName:"magnifyingglass").foregroundStyle(.secondary)
                 TextField("Search your clips",text:$model.query.text).textFieldStyle(.plain)
+                    .focused($searchFocused)
                     .accessibilityLabel("Search clips")
                 if !model.query.text.isEmpty { Button { model.query.text = "" } label: {Image(systemName:"xmark.circle.fill")}.buttonStyle(.plain).accessibilityLabel("Clear search") }
             }.padding(11).background(.quaternary.opacity(0.5),in:RoundedRectangle(cornerRadius:12))
+                .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(searchFocused ? GumpliBrand.action.opacity(0.6) : .clear,lineWidth:1.5))
+                .animation(reduceMotion ? nil : GumpliMotion.settle,value:searchFocused)
             ScrollView(.horizontal,showsIndicators:false) {
                 HStack(spacing:12) {
                     Menu {

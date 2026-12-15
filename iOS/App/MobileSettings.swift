@@ -45,6 +45,7 @@ struct MobileSettings:View {
                 Text("Archives contain your clips and images. Store and share them where you intend.").font(.caption).foregroundStyle(.secondary)
             }
             Section("Saving on iPhone and iPad") {
+                Button("Getting Started") {UserDefaults.standard.set(false,forKey:"completedOnboarding")}
                 Text("Use the Paste control in History to import your clipboard, or choose Save to Gumpli in another app's share sheet.")
                 Text("Gumpli does not continuously capture content while other apps are in use. No custom keyboard is required.").font(.caption).foregroundStyle(.secondary)
                 if MobileEnvironment.sharedDirectory == nil {Text("The share extension requires an App Group configured with your signing team. Clipboard import works in this local build.").font(.caption)}

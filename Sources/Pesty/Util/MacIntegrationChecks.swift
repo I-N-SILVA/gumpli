@@ -165,8 +165,10 @@ import GumpliCore
             let store=ClipboardStore(baseDirectory:root.appendingPathComponent("capture-status"))
             let monitor=ClipboardMonitor(pasteboard:pb,store:store,sourceProvider:source)
             guard !monitor.isRunning,monitor.lastCapturedAt == nil else{return false}
+            pb.clearContents();pb.setString("Copied before capture started",forType:.string)
             monitor.start();defer{monitor.stop()}
-            guard monitor.isRunning else{return false}
+            monitor.poll()
+            guard monitor.isRunning,store.history.isEmpty else{return false}
             monitor.togglePause();pb.clearContents();pb.setString("Not captured",forType:.string);monitor.poll()
             guard monitor.lastCapturedAt == nil else{return false}
             monitor.togglePause();pb.clearContents();pb.setString("Captured",forType:.string);monitor.poll()

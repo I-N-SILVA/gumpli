@@ -79,29 +79,6 @@ public struct GumpliWelcome: View {
     public var complete: () -> Void
     public init(complete: @escaping () -> Void) { self.complete = complete }
     public var body: some View {
-        VStack(spacing: 24) {
-            GumpliMascot(size: 150)
-            VStack(spacing: 10) {
-                Text("Good stuff sticks.").font(.system(.largeTitle, design: .rounded, weight: .bold))
-                Text("Find what you copied. Keep what matters.")
-                    .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }
-            VStack(alignment:.leading, spacing:16) {
-                Label("History helps you find recent clips.",systemImage:"clock")
-                Label("Packs keep things you reuse.",systemImage:"square.stack.3d.up")
-                Label("iCloud sync is optional. Local use is always free.",systemImage:"hand.raised")
-            }.font(.callout)
-            #if os(iOS)
-            Text("On iPhone and iPad, use Import Clipboard or the Save to Gumpli share action. Gumpli does not watch other apps in the background.")
-                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            #else
-            Text("Open the quick tray with ⇧⌘V. Grant clipboard access when macOS asks. You can enable direct paste separately in Settings.")
-                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            #endif
-            Button("Open my library",action:complete).buttonStyle(.borderedProminent)
-                .tint(GumpliBrand.plum).controlSize(.large)
-            Text("Your library starts empty. These examples do not add anything to your clipboard.")
-                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        }.padding(36).frame(maxWidth:520).tint(GumpliBrand.pink)
+        MobileWelcomeFlow(complete:complete)
     }
 }

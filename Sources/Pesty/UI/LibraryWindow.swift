@@ -53,6 +53,7 @@ private struct MacLibraryRoot: View {
                 } label: { Label("Library",systemImage:"externaldrive") }
                 Button { Task { await model.sync.syncNow(); await model.refresh() } } label: { Label("Sync Now",systemImage:"arrow.triangle.2.circlepath") }
                 Button { AppController.shared.showSettings() } label: { Label("Settings",systemImage:"gearshape") }
+                Button { AppController.shared.showGettingStarted() } label: { Label("Getting Started",systemImage:"questionmark.circle") }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for:.gumpliStoreDidSave)) { _ in Task { await model.refresh() } }

@@ -55,7 +55,11 @@ public struct ClipDetail: View {
                 }
                 Text(clip.title).font(.system(.title2,design:.rounded,weight:.bold)).textSelection(.enabled)
                 HStack {
-                    Button("Copy") { onCopy(clip,false) }.buttonStyle(.borderedProminent).tint(GumpliBrand.plum)
+                    GumpliCopyButton {
+                        let previous=model.successSequence
+                        onCopy(clip,false)
+                        return model.successSequence != previous
+                    }
                         .disabled(clip.type == .file && clip.deviceID != model.repository.deviceID)
                     if clip.text != nil { Button("Plain text") { onCopy(clip,true) }.buttonStyle(.bordered) }
                     shareAction

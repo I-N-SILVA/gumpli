@@ -15,6 +15,8 @@ Gumpli is an implementation alpha, not a completed public launch. The product ro
 - Short card hover/press feedback, detail transitions, completion banners and a one-shot mascot response, with reduced-motion alternatives.
 - iPhone/iPad shell, clipboard import control, native copy/share, settings, archive handling and share-extension source.
 - Generated Xcode project and CI covering core checks, Mac checks, XCTest and mobile/extension compilation.
+- Styled drag-install DMG, transparent-corner Mac icons and separate opaque iOS artwork from one vector master, with dimension/alpha/nonblank rendering checks.
+- Three-step Mac onboarding with explicit capture start and a durable first-copy milestone; mobile introduction covers explicit import, sharing, privacy and retention. Getting Started can be replayed on each platform.
 
 ## Local verification, 14–15 December 2026
 
@@ -26,6 +28,7 @@ Host: Mac16,12; 10 CPU cores; 24 GiB RAM. These measurements are for this develo
 - 16 Mac adapter checks passed: identity, membership removal, global deletion, undo, mixed-content ordering, tray geometry, corruption handling, and real named-pasteboard capture of text, links, RTF, images and file lists. Privacy, pause, own-write suppression, Ignore Next Copy, capture-status lifecycle and the bounded preview-exit handoff are covered without touching the user's general pasteboard.
 - Investigated a missing-capture report: the running process used `--demo`, intentionally disabling monitoring. In normal mode, a synthetic TextEdit copy appeared in the open library without reopening it. The preview now explains its mode and offers Use My Clipboard; samples are never merged into real history.
 - The Mac executable and local ad hoc app bundle build successfully.
+- A generated DMG was verified, mounted read-only, checked for Applications-link/layout metadata and copied to a temporary Applications folder. The copied app's strict signature check and all 16 Mac executable checks passed. A real Finder drag installation and live first-run accessibility review remain manual acceptance items.
 - [Full-Xcode CI at 2e5f330](https://github.com/I-N-SILVA/gumpli/actions/runs/49208165508) passed 39 upstream Mac XCTest cases, one shared XCTest, two companion tests on an iPhone simulator, and iOS app/share-extension compilation. The local toolchain lacks XCTest and iOS SDKs.
 - A synthetic 12-megapixel image produced 512 px and 1600 px previews in 0.28 seconds combined on this host. Checks verify aspect ratio, decoded pixel bounds, unchanged originals, missing/corrupt assets, late-arrival retry and cache eviction within its configured budget. This is a focused regression fixture, not a full image-heavy library benchmark.
 

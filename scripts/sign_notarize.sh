@@ -37,11 +37,7 @@ rm -f "$ZIP"
 
 echo "==> Building DMG"
 rm -f "$DMG"
-STAGE="$(mktemp -d)"
-cp -R "$APP" "$STAGE/Gumpli.app"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "Gumpli" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
-rm -rf "$STAGE"
+DMG_PATH="$DMG" bash scripts/build_dmg.sh
 
 echo "==> Signing + notarizing DMG"
 codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"

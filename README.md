@@ -13,6 +13,8 @@ Gumpli is an independent fork of [Pesty](https://github.com/momenbasel/pesty), o
 
 ## Run on Mac
 
+For the packaged local alpha, open `packaging/Gumpli-0.1.0-alpha.dmg`, drag Gumpli into Applications, eject the image and launch the installed app. Quit any older running copy before updating. [Install/build guide](docs/INSTALL.md).
+
 Requires macOS 14+ and a Swift 6.1+ toolchain. Full Xcode is required for XCTest and iOS development.
 
 ```sh
@@ -24,6 +26,7 @@ The app lives in the menu bar. Open the quick tray with Shift-Command-V, type to
 
 ```sh
 bash scripts/build_app.sh
+bash scripts/build_dmg.sh
 open packaging/Gumpli.app
 ```
 
@@ -87,6 +90,6 @@ The database lives in `~/Library/Application Support/Gumpli` on direct Mac build
 
 The free core includes personal sync. Custom keyboards, OCR, reusable Paste Queue, AI, team services, and extensions are deferred. The product name is provisional pending formal brand availability checks.
 
-[Testing guide](docs/TESTING.md) · [Reference research and suggestions](docs/INSPIRATION.md) · [Architecture](docs/ARCHITECTURE.md) · [Privacy](docs/PRIVACY.md) · [Release gates](docs/IMPLEMENTATION.md) · [Contributing](CONTRIBUTING.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Testing guide](docs/TESTING.md) · [Onboarding journeys](docs/ONBOARDING.md) · [Reference research and suggestions](docs/INSPIRATION.md) · [Architecture](docs/ARCHITECTURE.md) · [Privacy](docs/PRIVACY.md) · [Release gates](docs/IMPLEMENTATION.md) · [Contributing](CONTRIBUTING.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 MIT licensed. Original Pesty copyright and permission notice are preserved in [LICENSE](LICENSE). Mobile provider and pasteboard handling adapts selected MIT-licensed patterns from [alvst/pesty](https://github.com/alvst/pesty), not its entire application. GRDB is MIT licensed. Gumpli is independent of Paste and Pesty's maintainers.
